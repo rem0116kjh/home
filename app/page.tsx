@@ -13,12 +13,8 @@ import {
 type Layer = "path" | "heat" | "story";
 const eyedidUrl = "https://eyedid.ai/";
 const platforms = ["iOS", "Android", "Web", "Unity", "Windows", "macOS"] as const;
-const navigation = [["기술 소개", "#technology"], ["제품 소개", "#education"], ["제품 선택표", "#compare"]] as const;
-const companyIntro = [
-  "비주얼캠프는 스마트폰·태블릿의 전면 카메라나 노트북 웹캠으로 눈의 움직임을 살펴, 사용자가 화면 어디를 바라보는지 추정하는 시선추적 기술을 개발합니다.",
-  "디자인팀은 이 기술로 두 광고 시안에서 상품명과 가격 중 어디에 시선이 먼저 닿는지 비교합니다.",
-  "교사와 학생은 시선이 머문 문단과 다시 읽은 구간을 문항 응답이나 요약과 함께 보며, 글을 어떻게 이해했는지 되짚습니다."
-] as const;
+const navigation = [["기술 소개", "#technology"], ["제품 소개", "#education"], ["내게 맞는 제품 찾기", "#compare"]] as const;
+const companyIntro = "스마트폰 전면 카메라나 노트북 웹캠으로 사용자가 화면 어디를 바라보는지 추정합니다. 태블릿 예시에서 독자가 어느 단어에 머물고 어디로 되돌아갔는지 살펴보세요.";
 
 const products = [
   {
@@ -99,6 +95,7 @@ const easing = [0.22, 1, 0.36, 1] as const;
 
 const beforeReturn = visitsByWord[words.indexOf("땅에서")][0];
 const returnVisit = visitsByWord[words.indexOf("비가")][1];
+const returnVisitIndex = reading.visits.indexOf(returnVisit);
 const returnPause = (returnVisit.start + returnVisit.depart) / 2;
 const chapters = [
   { device: "laptop", start: 0, kicker: "시선추적 기술", lead: "카메라 한 대로", emphasis: "시선을 따라갑니다.",
@@ -175,8 +172,22 @@ function WordHeat({ index, progress }: { index: number; progress: MotionValue<nu
   return <motion.i aria-hidden="true" className="vc-phrase-heat" style={{ opacity: warmth }} />;
 }
 
-function Scanpath({ boxes, progress, current }: {
-  boxes: WordBox[]; progress: MotionValue<number>; current: number;
+function ReturnHighlight({ from, to }: { from: WordBox; to: WordBox }) {
+  const startX = from.left + from.width / 2;
+  const startY = from.top + from.height * .16;
+  const endX = to.left + to.width / 2;
+  const endY = to.top + to.height * .84;
+  const middleY = (startY + endY) / 2;
+
+  return <g className="vc-return-highlight">
+    <path d={`M ${startX} ${startY} C ${startX} ${middleY}, ${endX} ${middleY}, ${endX} ${endY}`} />
+    <circle cx={startX} cy={startY} r={2.3} />
+    <circle className="vc-return-arrival" cx={endX} cy={endY} r={3.2} />
+  </g>;
+}
+
+function Scanpath({ boxes, progress, current, focusReturn = false }: {
+  boxes: WordBox[]; progress: MotionValue<number>; current: number; focusReturn?: boolean;
 }) {
   const points = useMemo(() => reading.visits.map((visit, i) => {
     const box = boxes[visit.word];
@@ -208,7 +219,7 @@ function Scanpath({ boxes, progress, current }: {
     <>
       <g className="vc-trace-lines">
         {points.slice(1, current + 1).map((point, i) => (
-          <line key={i} data-direction={point.direction}
+          <line key={i} data-direction={point.direction} data-highlighted-return={i + 1 === returnVisitIndex || undefined}
             x1={points[i].x} y1={points[i].y} x2={point.x} y2={point.y} />
         ))}
         {next && <motion.line className="vc-travel" data-direction={next.direction}
@@ -216,18 +227,21 @@ function Scanpath({ boxes, progress, current }: {
       </g>
       <g className="vc-fixations">
         {points.slice(0, current).map((point, i) => (
-          <circle key={i} data-fixation={i} data-direction={point.direction} cx={point.x} cy={point.y} r={point.radius} />
+          <circle key={i} data-fixation={i} data-direction={point.direction} data-highlighted-return={i === returnVisitIndex || undefined}
+            cx={point.x} cy={point.y} r={point.radius} />
         ))}
         <motion.circle data-fixation={current} data-direction={head.direction} cx={head.x} cy={head.y} r={radius} />
       </g>
       <motion.circle className="vc-trace-head" cx={x} cy={y} r={Math.max(2, boxes[0].height * .095)} style={{ fill: ink }} />
+      {focusReturn && <ReturnHighlight from={boxes[beforeReturn.word]} to={boxes[returnVisit.word]} />}
     </>
   );
 }
 
-function TraceLegend({ layer = "path" }: { layer?: Layer }) {
+function TraceLegend({ layer = "path" }: { layer?: Layer | "report" }) {
   return <div className="vc-trace-legend">
-    {layer === "heat" ? <span><i className="vc-heat-swatch" />진할수록 오래 머문 어절</span> : <>
+    {(layer === "heat" || layer === "report") && <span><i className="vc-heat-swatch" />진할수록 오래 머문 어절</span>}
+    {layer !== "heat" && <>
       <span><i className="vc-line-key" />앞으로 읽기</span>
       <span><i className="vc-line-key vc-back-key" />되돌아읽기</span>
       <span className="vc-size-key">큰 원일수록 오래 머묾</span>
@@ -235,8 +249,9 @@ function TraceLegend({ layer = "path" }: { layer?: Layer }) {
   </div>;
 }
 
-function TrackingScreen({ progress, layer = "path", control, device = "태블릿", handset = false, followWord = handset, imageTime }: {
+function TrackingScreen({ progress, layer = "path", control, device = "태블릿", handset = false, followWord = handset, imageTime, focusReturn = false }: {
   progress: MotionValue<number>; layer?: Layer; control?: ReactNode; device?: string; handset?: boolean; followWord?: boolean; imageTime?: number;
+  focusReturn?: boolean;
 }) {
   const textBlock = useRef<HTMLDivElement>(null);
   const readingWindow = useRef<HTMLDivElement>(null);
@@ -287,14 +302,16 @@ function TrackingScreen({ progress, layer = "path", control, device = "태블릿
           <span className="vc-reading-example">활용 예시</span>
         </div>
         <div className="vc-reader-page">
-          {!handset && <TraceLegend layer={layer} />}
-          <div className="vc-reading-window" ref={readingWindow}><div className="vc-reading-text" ref={textBlock} data-image-ready={imageReady || undefined}>
+          {!handset && <TraceLegend layer={imageTime === undefined ? layer : "report"} />}
+          <div className="vc-reading-window" ref={readingWindow}><div className="vc-reading-text" ref={textBlock}
+            data-image-ready={imageReady || undefined} data-return-focus={focusReturn || undefined}>
             {passage.map((line, paragraph) => <p key={paragraph}>
               {line.map((text, i) => {
                 const word = paragraphStarts[paragraph] + i;
                 return (
                   <Fragment key={word}>
-                    <span className="vc-phrase" data-word={word} data-current={word === currentWord || undefined}>
+                    <span className="vc-phrase" data-word={word} data-current={(!focusReturn && word === currentWord) || undefined}
+                      data-return-destination={(focusReturn && word === returnVisit.word) || undefined}>
                       {imageTime === undefined && layer !== "path" && <WordHeat index={word} progress={progress} />}
                       {text}
                     </span>{i < line.length - 1 ? " " : ""}
@@ -302,16 +319,15 @@ function TrackingScreen({ progress, layer = "path", control, device = "태블릿
                 );
               })}
             </p>)}
-            {imageReady && <svg className="vc-record-image" role="img" aria-label={`밀 — 세계인의 주식, ${layer === "heat" ? "시선 히트맵" : "시선 경로"} 기록 이미지`}>
-              {layer === "heat" ? <>
-                <defs><radialGradient id="vc-report-warmth"><stop stopColor="#e98c3c" /><stop offset=".62" stopColor="#ffc483" /><stop offset="1" stopColor="#ffc483" stopOpacity="0" /></radialGradient></defs>
-                {boxes.map((box, i) => <ellipse key={i} data-heat-word={i} cx={box.left + box.width / 2} cy={box.top + box.height / 2}
-                  rx={box.width * .55} ry={box.height * .43} fill="url(#vc-report-warmth)" opacity={wordWarmth(i, imageTime)} />)}
-              </> : <Scanpath boxes={boxes} progress={progress} current={current} />}
+            {imageReady && <svg className="vc-record-image" role="img" aria-label="밀 — 세계인의 주식, 읽기 히트맵과 읽기 경로">
+              <defs><radialGradient id="vc-report-warmth"><stop stopColor="#e98c3c" /><stop offset=".62" stopColor="#ffc483" /><stop offset="1" stopColor="#ffc483" stopOpacity="0" /></radialGradient></defs>
+              {boxes.map((box, i) => <ellipse key={i} data-heat-word={i} cx={box.left + box.width / 2} cy={box.top + box.height / 2}
+                rx={box.width * .55} ry={box.height * .43} fill="url(#vc-report-warmth)" opacity={wordWarmth(i, imageTime) * .7} />)}
+              <Scanpath boxes={boxes} progress={progress} current={current} />
               {boxes.map((box, i) => <text key={i} x={box.left} y={box.top + box.height / 2} dominantBaseline="central">{words[i]}</text>)}
             </svg>}
             {imageTime === undefined && layer !== "heat" && measured && <svg className="vc-scanpath" aria-hidden="true" focusable="false">
-              <Scanpath boxes={boxes} progress={progress} current={current} />
+              <Scanpath boxes={boxes} progress={progress} current={current} focusReturn={focusReturn} />
             </svg>}
           </div></div>
         </div>
@@ -324,7 +340,7 @@ function TrackingScreen({ progress, layer = "path", control, device = "태블릿
 function PlaybackControls({ progress, playing, toggle, seek }: {
   progress: MotionValue<number>; playing: boolean; toggle: () => void; seek: (time: number) => void;
 }) {
-  const percent = useTransform(progress, p => Math.round(p * 100));
+  const percent = useTransform(progress, p => p >= 1 ? 100 : Math.min(99, Math.round(p * 100)));
   const [position, setPosition] = useState(() => percent.get());
   useMotionValueEvent(percent, "change", setPosition);
   return (
@@ -353,6 +369,9 @@ function Playback({ layer = "path", active = true, startAt = 0, position }: {
   const playing = override ?? !reduced;
   const ownPosition = useMotionValue(startAt);
   const progress = position ?? ownPosition;
+  const atEnd = useTransform(progress, time => time >= 1);
+  const [finished, setFinished] = useState(() => atEnd.get());
+  useMotionValueEvent(atEnd, "change", setFinished);
   useEffect(() => {
     if (!visible || !active || !playing) return;
     let id: number;
@@ -371,7 +390,7 @@ function Playback({ layer = "path", active = true, startAt = 0, position }: {
   }, [visible, active, playing, progress]);
   return (
     <div ref={frame}>
-      <TrackingScreen progress={progress} layer={layer} control={
+      <TrackingScreen progress={progress} layer={layer} focusReturn={finished && layer === "path"} control={
         <PlaybackControls progress={progress} playing={playing}
           seek={time => { setOverride(false); progress.set(time); }}
           toggle={() => { if (!playing && progress.get() >= 1) progress.set(0); setOverride(!playing); }} />
@@ -462,12 +481,12 @@ function Reveal({ children, className = "" }: { children: ReactNode; className?:
     whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .18 }} transition={{ duration: .65, ease: easing }}>{children}</motion.div>;
 }
 
-function ReportImage({ time, layer }: { time: number; layer: "path" | "heat" }) {
+function ReportImage({ time }: { time: number }) {
   const frozen = useMotionValue(time);
-  return <TrackingScreen progress={frozen} imageTime={time} layer={layer} device="리포터" />;
+  return <TrackingScreen progress={frozen} imageTime={time} device="리포터" />;
 }
 
-function ReadingReport({ capturedTime, layer }: { capturedTime: number; layer: "path" | "heat" }) {
+function ReadingReport({ capturedTime }: { capturedTime: number }) {
   const [scope, setScope] = useState<"full" | "played">("full");
   const time = scope === "full" ? 1 : capturedTime;
   const visits = reading.visits.slice(0, fixationAt(time) + 1);
@@ -478,13 +497,13 @@ function ReadingReport({ capturedTime, layer }: { capturedTime: number; layer: "
     <div className="vc-report" role="group" aria-label="밀 — 세계인의 주식 읽기 리포트">
       <figure className="vc-report-figure">
         <figcaption>
-          <span>시선 기록 이미지</span>
+          <span>읽기 경로와 히트맵</span>
           {capturedTime < 1 ? <select aria-label="이미지와 설명의 기록 범위" value={scope}
             onChange={event => setScope(event.target.value === "played" ? "played" : "full")}>
             <option value="full">전체 기록</option><option value="played">재생 위치까지</option>
           </select> : <small>전체 기록</small>}
         </figcaption>
-        <ReportImage key={time} time={time} layer={layer} />
+        <ReportImage key={time} time={time} />
       </figure>
       <div className="vc-report-notes">
         <section>
@@ -762,7 +781,7 @@ function ReadingDemoDialog({ dismiss }: { dismiss: () => void }) {
           <button aria-pressed={reporting} onClick={() => setReportAt(position.get())}>리포터</button>
         </div>
         <div className="vc-expanded" hidden={reporting}><Tablet><Playback layer={layer} active={!reporting} position={position} /></Tablet></div>
-        {reportAt !== null && <ReadingReport capturedTime={reportAt} layer={layer} />}
+        {reportAt !== null && <ReadingReport capturedTime={reportAt} />}
       </div>
     </dialog>
   );
@@ -798,8 +817,8 @@ export default function Page() {
           <div className="vc-shell vc-hero-grid">
             <div className="vc-hero-copy">
               <p className="vc-kicker">AI EYE TRACKING</p>
-              <h1 id="hero-title">사람의 눈을 읽어<br /> <em>시선추적기술을 개발합니다</em></h1>
-              <p className="vc-intro">{companyIntro.join(" ")}</p>
+              <h1 id="hero-title">카메라 한 대로,<br /> <span className="vc-hero-focus"><em>시선의 움직임</em>을</span> 읽습니다.</h1>
+              <p className="vc-intro">{companyIntro}</p>
               <div className="vc-actions">
                 <a className="vc-primary" href={eyedidUrl}>SDK 무료 체험하기 <ArrowRight size={17} aria-hidden="true" /></a>
                 <button className="vc-secondary" onClick={event => openDemo(event.currentTarget)}><Play size={15} />라이브 데모 보기</button>
