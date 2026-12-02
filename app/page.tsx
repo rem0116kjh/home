@@ -13,18 +13,10 @@ import {
 type Layer = "path" | "heat" | "story";
 const eyedidSdkUrl = "https://sdk.eyedid.ai/";
 const platforms = ["iOS", "Android", "Web", "Unity", "Windows", "macOS"] as const;
-const navigation = [["기술 소개", "#technology"], ["교육 제품", "#education"], ["전체 제품 비교", "#compare"]] as const;
+const navigation = [["기술 소개", "#technology"], ["교육 제품", "#education"]] as const;
 const companyIntro = "스마트폰 전면 카메라나 노트북 웹캠으로 사용자가 화면 어디를 바라보는지 추정합니다. 태블릿 예시에서 독자가 어느 단어에 머물고 어디로 되돌아갔는지 살펴보세요.";
 
-const products = [
-  {
-    "key": "eyedid",
-    "short": "Eyedid",
-    "homepage": "https://eyedid.ai/",
-    "audience": "기업 디자인·광고팀",
-    "situation": "두 광고 시안 중 캠페인 목적에 맞는 안을 고를 때",
-    "result": "상품명·가격을 본 순서와 오래 머문 영역"
-  },
+const classroomProducts = [
   {
     "key": "readai",
     "short": "리드AI",
@@ -32,10 +24,7 @@ const products = [
     "edition": "학원용",
     "lesson": "한 학생의 다음 책을 고릅니다.",
     "application": "학생이 눈길을 멈춘 질문과 글에서 찾은 답을 함께 봅니다. 선생님은 RoCAT 문해력 평가를 보며 다음 책과 훈련을 고른 이유를 학부모에게 설명할 수 있습니다.",
-    "feedback": "질문을 읽고 ‘밀’이라는 답을 글에서 직접 찾았네요. 다음에는 밀을 많이 먹는 이유도 찾아볼까요?",
-    "audience": "학원장·학원 선생님",
-    "situation": "학생별 도서와 훈련을 정하고 학부모에게 이유를 설명할 때",
-    "result": "읽기 유창성·어휘력·독해력·메타인지 평가 보고서"
+    "feedback": "질문을 읽고 ‘밀’이라는 답을 글에서 직접 찾았네요. 다음에는 밀을 많이 먹는 이유도 찾아볼까요?"
   },
   {
     "key": "school",
@@ -44,12 +33,10 @@ const products = [
     "edition": "학교용",
     "lesson": "한 반의 다음 수업을 준비합니다.",
     "application": "학생들이 다시 본 구절과 핵심 문장으로 고른 답을 함께 살핍니다. 교사는 학급의 응답을 비교해 다음 시간에 요지와 사례를 구분하는 연습을 준비할 수 있습니다.",
-    "feedback": "밀을 많이 먹는 이유를 밀이 자라는 땅의 조건과 연결해서 설명했어요.",
-    "audience": "학교 교사",
-    "situation": "한 반의 과제를 운영하고 다음 수업을 준비할 때",
-    "result": "학급 진도, 학생별 응답·요약·핵심 문장 선택"
+    "feedback": "밀을 많이 먹는 이유를 밀이 자라는 땅의 조건과 연결해서 설명했어요."
   }
 ] as const;
+type EducationProduct = (typeof classroomProducts)[number];
 
 // Passage from the supplied READ for School preview: https://www.readfor.school/ko
 const passage = [
@@ -141,22 +128,17 @@ function PlatformMark({ name }: { name: (typeof platforms)[number] }) {
 }
 
 function Platforms() {
-  const [paused, setPaused] = useState(false);
   return (
     <section id="platforms" aria-labelledby="platforms-title" className="vc-platforms">
       <div className="vc-shell vc-platform-row">
         <h2 id="platforms-title">SDK 지원 플랫폼</h2>
-        <div className="vc-platform-window" id="platform-list">
-          <div className="vc-platform-track" style={{ animationPlayState: paused ? "paused" : "running" }}>
+        <div className="vc-platform-window">
+          <div className="vc-platform-track">
             {[0, 1].map(copy => <ul key={copy} className="vc-platform-cycle" aria-hidden={copy === 1 || undefined}>
               {platforms.map(name => <li key={name}><PlatformMark name={name} /><span>{name}</span></li>)}
             </ul>)}
           </div>
         </div>
-        <button type="button" className="vc-platform-control" aria-controls="platform-list" onClick={() => setPaused(value => !value)}>
-          {paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
-          <span><span className="sr-only">플랫폼 목록 </span>{paused ? "재생" : "일시정지"}</span>
-        </button>
       </div>
     </section>
   );
@@ -626,9 +608,6 @@ function Story() {
   );
 }
 
-const classroomProducts = products.filter(product => product.key === "readai" || product.key === "school");
-type EducationProduct = (typeof classroomProducts)[number];
-
 function EducationPassage({ academy }: { academy: boolean }) {
   // Both excerpts use the same words and recorded fixations as the reading preview.
   const start = academy ? 0 : paragraphStarts[1];
@@ -678,9 +657,6 @@ function EducationTablet({ product, reveal }: { product: EducationProduct; revea
         </motion.div>
       </div>
     </Tablet>
-    <a className="vc-edu-home" href={product.homepage}>
-      {product.short} 홈페이지 열기 <ArrowUpRight size={15} aria-hidden="true" />
-    </a>
   </div>;
 }
 
@@ -752,26 +728,6 @@ function EducationSection() {
       </div>
     </div>
   </section>;
-}
-
-function ProductComparison() {
-  const reduced = useReducedMotion();
-  return (
-    <section id="compare" className="vc-comparison vc-shell" aria-labelledby="comparison-title">
-      <Reveal className="vc-section-head"><h2 id="comparison-title">제품 선택표</h2></Reveal>
-      <table className="vc-table" aria-labelledby="comparison-title">
-        <thead><tr>{["제품", "주 사용자", "이런 상황에 적합", "확인할 수 있는 결과"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
-        <tbody>{products.map((product, i) => <motion.tr key={product.key} className="vc-reveal"
-          initial={reduced ? false : { opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: .2 }} transition={{ ...sceneTransition, delay: reduced ? 0 : i * .06 }}>
-          <th scope="row"><a href={product.homepage}>{product.short}</a></th>
-          <td><span aria-hidden="true">주 사용자</span>{product.audience}</td>
-          <td><span aria-hidden="true">이런 상황에 적합</span>{product.situation}</td>
-          <td><span aria-hidden="true">확인할 수 있는 결과</span>{product.result}</td>
-        </motion.tr>)}</tbody>
-      </table>
-    </section>
-  );
 }
 
 function ReadingDemoDialog({ dismiss }: { dismiss: () => void }) {
@@ -861,11 +817,20 @@ export default function Page() {
                 <a className="vc-primary" href={eyedidSdkUrl}>SDK 무료 체험하기 <ArrowRight size={17} aria-hidden="true" /></a>
                 <button className="vc-secondary" onClick={event => openDemo(event.currentTarget)}><Play size={15} aria-hidden="true" />시선 기록 예시 보기</button>
               </div>
+              <nav className="vc-hero-products" aria-label="교육 제품 홈페이지">
+                {classroomProducts.map(product => (
+                  <a key={product.key} href={product.homepage}>
+                    {product.short} <ArrowUpRight size={14} aria-hidden="true" />
+                  </a>
+                ))}
+              </nav>
             </div>
             <div id="reading-preview" className="vc-showcase"><Tablet angled><Playback active={!demoOpen} startAt={returnPause} /></Tablet></div>
           </div>
         </section>
-        <Story /><EducationSection /><ProductComparison /><Platforms />
+        <Story />
+        <EducationSection />
+        <Platforms />
       </main>
       <footer className="vc-footer"><div className="vc-shell"><Brand /><a href="#top">맨 위로 <ArrowUp size={15} /></a></div></footer>
       {demoOpen && <ReadingDemoDialog dismiss={() => setDemoOpen(false)} />}
