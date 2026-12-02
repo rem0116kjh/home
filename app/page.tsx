@@ -11,15 +11,16 @@ import {
 } from "lucide-react";
 
 type Layer = "path" | "heat" | "story";
-const eyedidUrl = "https://eyedid.ai/";
+const eyedidSdkUrl = "https://sdk.eyedid.ai/";
 const platforms = ["iOS", "Android", "Web", "Unity", "Windows", "macOS"] as const;
-const navigation = [["기술 소개", "#technology"], ["제품 소개", "#education"], ["내게 맞는 제품 찾기", "#compare"]] as const;
+const navigation = [["기술 소개", "#technology"], ["교육 제품", "#education"], ["전체 제품 비교", "#compare"]] as const;
 const companyIntro = "스마트폰 전면 카메라나 노트북 웹캠으로 사용자가 화면 어디를 바라보는지 추정합니다. 태블릿 예시에서 독자가 어느 단어에 머물고 어디로 되돌아갔는지 살펴보세요.";
 
 const products = [
   {
     "key": "eyedid",
     "short": "Eyedid",
+    "homepage": "https://eyedid.ai/",
     "audience": "기업 디자인·광고팀",
     "situation": "두 광고 시안 중 캠페인 목적에 맞는 안을 고를 때",
     "result": "상품명·가격을 본 순서와 오래 머문 영역"
@@ -98,10 +99,10 @@ const returnVisit = visitsByWord[words.indexOf("비가")][1];
 const returnVisitIndex = reading.visits.indexOf(returnVisit);
 const returnPause = (returnVisit.start + returnVisit.depart) / 2;
 const chapters = [
-  { device: "laptop", start: 0, kicker: "시선추적 기술", lead: "카메라 한 대로", emphasis: "시선을 따라갑니다.",
-    copy: "웹캠에 비친 눈의 움직임으로 화면 어디를 바라보는지 추정합니다. 지문 위의 주황색 선은 읽은 순서를, 원의 크기는 단어에 머문 시간을 보여줍니다.", snapshot: questionPause },
-  { device: "tablet", start: .29, kicker: "Eyedid(아이디드)", lead: "상품명과 가격,", emphasis: "무엇을 먼저 볼까요?",
+  { device: "tablet", start: 0, kicker: "Eyedid(아이디드)", lead: "상품명과 가격,", emphasis: "무엇을 먼저 볼까요?",
     copy: "디자인팀은 Eyedid로 두 광고 시안을 비교합니다. 시선 경로를 보면 무엇을 먼저 봤는지, 히트맵의 진한 색을 보면 어디에 오래 머물렀는지 알 수 있습니다.", snapshot: 1 },
+  { device: "laptop", start: .36, kicker: "시선추적 기술", lead: "카메라 한 대로", emphasis: "시선을 따라갑니다.",
+    copy: "웹캠에 비친 눈의 움직임으로 화면 어디를 바라보는지 추정합니다. 지문 위의 주황색 선은 읽은 순서를, 원의 크기는 단어에 머문 시간을 보여줍니다.", snapshot: questionPause },
   { device: "phones", start: .68, kicker: "모바일 읽기 분석", lead: "어느 구절을", emphasis: "다시 읽었을까요?",
     copy: "‘땅에서’까지 읽던 눈길이 ‘비가’로 돌아옵니다. 파란 점선으로 다시 읽은 곳을 찾고, 문항에 쓴 답과 함께 읽기 과정을 되짚어 보세요.", snapshot: returnPause },
 ] as const;
@@ -140,17 +141,22 @@ function PlatformMark({ name }: { name: (typeof platforms)[number] }) {
 }
 
 function Platforms() {
+  const [paused, setPaused] = useState(false);
   return (
     <section id="platforms" aria-labelledby="platforms-title" className="vc-platforms">
       <div className="vc-shell vc-platform-row">
         <h2 id="platforms-title">SDK 지원 플랫폼</h2>
-        <div className="vc-platform-window">
-          <div className="vc-platform-track">
+        <div className="vc-platform-window" id="platform-list">
+          <div className="vc-platform-track" style={{ animationPlayState: paused ? "paused" : "running" }}>
             {[0, 1].map(copy => <ul key={copy} className="vc-platform-cycle" aria-hidden={copy === 1 || undefined}>
               {platforms.map(name => <li key={name}><PlatformMark name={name} /><span>{name}</span></li>)}
             </ul>)}
           </div>
         </div>
+        <button type="button" className="vc-platform-control" aria-controls="platform-list" onClick={() => setPaused(value => !value)}>
+          {paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
+          <span><span className="sr-only">플랫폼 목록 </span>{paused ? "재생" : "일시정지"}</span>
+        </button>
       </div>
     </section>
   );
@@ -483,7 +489,7 @@ function Reveal({ children, className = "" }: { children: ReactNode; className?:
 
 function ReportImage({ time }: { time: number }) {
   const frozen = useMotionValue(time);
-  return <TrackingScreen progress={frozen} imageTime={time} device="리포터" />;
+  return <TrackingScreen progress={frozen} imageTime={time} device="읽기 리포트" />;
 }
 
 function ReadingReport({ capturedTime }: { capturedTime: number }) {
@@ -559,16 +565,16 @@ function ScrollReadingStory() {
   useMotionValueEvent(chapter, "change", setActive);
   const device = chapters[active].device;
 
-  // A brief hold makes a fixation legible when scrolling in either direction.
-  const readingProgress = useTransform(scrollYProgress, [0, .12, .19, .28], [0, questionPause, questionPause, beforeReturn.start]);
-  // Explicit endpoints keep the native scroll timeline at its last opacity between devices.
-  const laptopOpacity = useTransform(scrollYProgress, [0, .24, .30, 1], [1, 1, 0, 0]);
-  const laptopScale = useTransform(scrollYProgress, [0, .12, .21, .30], [.90, 1, 1, .91]);
-  const laptopTilt = useTransform(scrollYProgress, [0, .12], [6, 0]);
-  const tabletOpacity = useTransform(scrollYProgress, [0, .27, .33, .625, .685, 1], [0, 0, 1, 1, 0, 0]);
-  const tabletScale = useTransform(scrollYProgress, [.27, .38, .625, .69], [.9, 1, 1, .88]);
-  const adProgress = useTransform(scrollYProgress, [.30, .40, .47, .59], [0, .24, .24, 1]);
-  const phonesOpacity = useTransform(scrollYProgress, [0, .645, .725, 1], [0, 0, 1, 1]);
+  // Each crossfade is centered on the corresponding caption change.
+  const tabletOpacity = useTransform(scrollYProgress, [0, .33, .39, 1], [1, 1, 0, 0]);
+  const tabletScale = useTransform(scrollYProgress, [0, .10, .31, .39], [.94, 1, 1, .9]);
+  const adProgress = useTransform(scrollYProgress, [0, .075, .14, .26], [0, .24, .24, 1]);
+  const laptopOpacity = useTransform(scrollYProgress, [0, .33, .39, .645, .715, 1], [0, 0, 1, 1, 0, 0]);
+  const laptopScale = useTransform(scrollYProgress, [.33, .44, .635, .715], [.90, 1, 1, .91]);
+  const laptopTilt = useTransform(scrollYProgress, [.33, .44], [6, 0]);
+  // Hold on the question long enough to see the fixation in either scroll direction.
+  const readingProgress = useTransform(scrollYProgress, [.36, .46, .53, .64], [0, questionPause, questionPause, beforeReturn.start]);
+  const phonesOpacity = useTransform(scrollYProgress, [0, .645, .715, 1], [0, 0, 1, 1]);
   const leftTravel = useTransform(scrollYProgress, [.645, .755], ["-45%", "0%"]);
   const rightTravel = useTransform(scrollYProgress, [.645, .755], ["45%", "0%"]);
   // Both handsets replay the same visits, measured against their own word wrapping.
@@ -578,7 +584,7 @@ function ScrollReadingStory() {
 
   return (
     <div ref={track} className="vc-scroll-track">
-      <div className="vc-sticky-stage" data-chapter={active}>
+      <div className="vc-sticky-stage" data-chapter={device}>
         <div className="vc-shell vc-story-layout">
           <Reveal className="vc-story-heading">
             <div className="vc-caption-stack">
@@ -590,13 +596,13 @@ function ScrollReadingStory() {
             </div>
           </Reveal>
           <div className="vc-device-bay">
-            <motion.div className="vc-story-device" data-device="laptop" aria-hidden={device !== "laptop"}
-              style={{ opacity: laptopOpacity, scale: laptopScale, rotateX: laptopTilt }}>
-              <Laptop progress={readingProgress} />
-            </motion.div>
             <motion.div className="vc-story-device" data-device="tablet" aria-hidden={device !== "tablet"}
               style={{ opacity: tabletOpacity, scale: tabletScale }}>
               <Tablet><AdComparison progress={adProgress} /></Tablet>
+            </motion.div>
+            <motion.div className="vc-story-device" data-device="laptop" aria-hidden={device !== "laptop"}
+              style={{ opacity: laptopOpacity, scale: laptopScale, rotateX: laptopTilt }}>
+              <Laptop progress={readingProgress} />
             </motion.div>
             <motion.div className="vc-story-device" data-device="phones" aria-hidden={device !== "phones"} style={{ opacity: phonesOpacity }}>
               <PhonePair progress={phoneProgress} leftTravel={leftTravel} rightTravel={rightTravel} />
@@ -644,7 +650,7 @@ function EducationTablet({ product, reveal }: { product: EducationProduct; revea
   const entered = useTransform(reveal, value => value >= .5);
   const [open, setOpen] = useState(() => entered.get());
   useMotionValueEvent(entered, "change", setOpen);
-  return <a className="vc-edu-preview" data-edition={product.key} href={product.homepage} aria-label={`${product.short} 홈페이지`}>
+  return <div className="vc-edu-preview" data-edition={product.key}>
     <Tablet>
       <div className="vc-screen vc-edu-screen" role="group" aria-label={audience + " " + product.short + " 태블릿"}>
         <motion.div className="vc-edu-app" aria-hidden={!open} style={{ opacity: reveal }}>
@@ -672,25 +678,55 @@ function EducationTablet({ product, reveal }: { product: EducationProduct; revea
         </motion.div>
       </div>
     </Tablet>
-  </a>;
+    <a className="vc-edu-home" href={product.homepage}>
+      {product.short} 홈페이지 열기 <ArrowUpRight size={15} aria-hidden="true" />
+    </a>
+  </div>;
 }
 
 function EducationSection() {
   const section = useRef<HTMLElement>(null);
   const pair = useRef<HTMLDivElement>(null);
-  const stacked = useMediaMatch(stackedStoryQuery);
+  // At this width the shell fits the lesson notes and two tablets at least 20rem wide.
+  const paired = useMediaMatch("(min-width: 75rem)");
+  const staticLayout = useMediaMatch(stackedStoryQuery);
+  const [needsMoreHeight, setNeedsMoreHeight] = useState(false);
+  const stacked = staticLayout || (!paired && needsMoreHeight);
   const reduced = useReducedMotion();
+  useEffect(() => {
+    if (paired || staticLayout) return;
+    const stage = section.current!.querySelector<HTMLElement>(".vc-education-stage")!;
+    const heading = stage.querySelector<HTMLElement>(".vc-education-heading")!;
+    const notes = stage.querySelector<HTMLElement>(".vc-education-notes")!;
+    const articles = Array.from(notes.querySelectorAll("article"));
+    const measure = () => {
+      // Measure one full product at a time, even when both are stacked in normal flow.
+      const { paddingTop, paddingBottom } = getComputedStyle(stage);
+      const reserved = parseFloat(paddingTop) + parseFloat(paddingBottom) + heading.offsetHeight
+        + parseFloat(getComputedStyle(notes).marginTop);
+      const available = document.documentElement.clientHeight - reserved;
+      setNeedsMoreHeight(articles.some(article => article.offsetHeight > available));
+    };
+    const observer = new ResizeObserver(measure);
+    for (const element of [heading, ...articles]) observer.observe(element);
+    window.addEventListener("resize", measure);
+    measure();
+    return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
+  }, [paired, staticLayout]);
   const { scrollYProgress: sectionProgress } = useScroll({ target: section, offset: ["start start", "end end"] });
   const { scrollYProgress: pairProgress } = useScroll({ target: pair, offset: ["start 90%", "end 68%"] });
-  // Keep the tablet reveals on the same scroll signal when the viewport changes layout.
-  const progress = useTransform(stacked ? pairProgress : sectionProgress, value => value);
+  const progress = useTransform(stacked && paired ? pairProgress : sectionProgress, value => value);
   const academyReveal = useTransform(progress, [0, .12, .27, 1], [0, 0, 1, 1]);
   const schoolReveal = useTransform(progress, [0, .55, .70, 1], [0, 0, 1, 1]);
   const visible = useMotionValue(1);
   const schoolActive = useTransform(progress, value => value >= .53);
   const [school, setSchool] = useState(() => schoolActive.get());
   useMotionValueEvent(schoolActive, "change", setSchool);
-  return <section ref={section} id="education" className="vc-education" data-stacked={stacked} aria-labelledby="education-title">
+  function renderTablet(product: EducationProduct) {
+    const reveal = product.key === "readai" ? academyReveal : schoolReveal;
+    return <EducationTablet key={product.key} product={product} reveal={reduced || (!paired && stacked) ? visible : reveal} />;
+  }
+  return <section ref={section} id="education" className="vc-education" data-paired={paired} data-stacked={stacked} aria-labelledby="education-title">
     <div className="vc-education-stage">
       <div className="vc-shell vc-education-layout">
         <header className="vc-education-heading"><h2 id="education-title">학원과 학교의 읽기 지도</h2></header>
@@ -698,18 +734,20 @@ function EducationSection() {
           {classroomProducts.map(product => {
             const showing = stacked || (product.key === "school") === school;
             return <motion.article key={product.key} data-edition={product.key} className="vc-education-product"
-              aria-hidden={!showing} initial={false} animate={{ opacity: showing ? 1 : 0, y: showing ? 0 : 8 }}
+              aria-hidden={!showing} inert={!showing} initial={false} animate={{ opacity: showing ? 1 : 0, y: showing ? 0 : 8 }}
               transition={{ duration: showing && !stacked ? .24 : 0 }}>
-              <h3>{product.short}<small>{product.edition}</small></h3>
-              <h4>{product.lesson}</h4>
-              <p className="vc-application">{product.application}</p>
-              <div className="vc-teacher-note"><p>교사의 피드백 · 활용 예시</p><blockquote>“{product.feedback}”</blockquote></div>
+              <div>
+                <h3>{product.short}<small>{product.edition}</small></h3>
+                <h4>{product.lesson}</h4>
+                <p className="vc-application">{product.application}</p>
+                <div className="vc-teacher-note"><p>교사의 피드백 · 활용 예시</p><blockquote>“{product.feedback}”</blockquote></div>
+              </div>
+              {!paired && renderTablet(product)}
             </motion.article>;
           })}
         </div>
         <div ref={pair} className="vc-edu-pair" role="group" aria-label="학원용과 학교용 태블릿 비교">
-          {classroomProducts.map(product => <EducationTablet key={product.key} product={product}
-            reveal={reduced ? visible : product.key === "readai" ? academyReveal : schoolReveal} />)}
+          {paired && classroomProducts.map(renderTablet)}
         </div>
       </div>
     </div>
@@ -726,7 +764,7 @@ function ProductComparison() {
         <tbody>{products.map((product, i) => <motion.tr key={product.key} className="vc-reveal"
           initial={reduced ? false : { opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: .2 }} transition={{ ...sceneTransition, delay: reduced ? 0 : i * .06 }}>
-          <th scope="row">{product.short}</th>
+          <th scope="row"><a href={product.homepage}>{product.short}</a></th>
           <td><span aria-hidden="true">주 사용자</span>{product.audience}</td>
           <td><span aria-hidden="true">이런 상황에 적합</span>{product.situation}</td>
           <td><span aria-hidden="true">확인할 수 있는 결과</span>{product.result}</td>
@@ -769,16 +807,16 @@ function ReadingDemoDialog({ dismiss }: { dismiss: () => void }) {
         }
       }}
       onClick={event => { if (event.target === event.currentTarget) dismiss(); }}>
-      <div className="vc-dialog-inner">
-        <div className="flex items-start justify-between gap-4">
-          <div><p className="vc-kicker">지문 읽기</p><h2 id="experience-title">{reporting ? "읽기 리포트" : "라이브 데모 미리보기"}</h2></div>
-          <button className="vc-icon-button" aria-label="창 닫기" onClick={dismiss}><X size={20} /></button>
-        </div>
-        <p className="vc-dialog-copy">{reporting ? "지문 위에 남은 시선과 학생이 쓴 답을 함께 살펴보세요." : "주황색 실선은 읽어 나간 길, 파란 점선은 앞 어절로 돌아간 길입니다."}</p>
+      <header className="vc-dialog-header">
+        <div><p className="vc-kicker">지문 읽기</p><h2 id="experience-title">{reporting ? "읽기 리포트" : "시선 기록 예시"}</h2></div>
+        <button className="vc-icon-button" aria-label="창 닫기" onClick={dismiss}><X size={20} /></button>
+      </header>
+      <div className="vc-dialog-body">
+        <p className="vc-dialog-copy">{reporting ? "지문 위에 남은 시선과 학생이 쓴 답을 함께 살펴보세요." : "미리 만든 시선 기록을 재생합니다. 주황색 실선은 읽은 순서, 파란 점선은 앞 어절로 돌아간 길입니다."}</p>
         <div className="vc-mode-bar" role="group" aria-label="읽기 기록 보기">
           <button aria-pressed={!reporting && layer === "path"} onClick={() => showLayer("path")}>시선 경로</button>
           <button aria-pressed={!reporting && layer === "heat"} onClick={() => showLayer("heat")}>히트맵</button>
-          <button aria-pressed={reporting} onClick={() => setReportAt(position.get())}>리포터</button>
+          <button aria-pressed={reporting} onClick={() => setReportAt(position.get())}>읽기 리포트</button>
         </div>
         <div className="vc-expanded" hidden={reporting}><Tablet><Playback layer={layer} active={!reporting} position={position} /></Tablet></div>
         {reportAt !== null && <ReadingReport capturedTime={reportAt} />}
@@ -804,7 +842,7 @@ export default function Page() {
         <div className="vc-shell vc-header-row">
           <Brand />
           <nav className="vc-desktop-nav" aria-label="주 메뉴">{navLinks}</nav>
-          <a className="vc-nav-cta" href={eyedidUrl} onClick={() => setMenuOpen(false)}>SDK 체험하기 <ArrowUpRight size={15} aria-hidden="true" /></a>
+          <a className="vc-nav-cta" href={eyedidSdkUrl} onClick={() => setMenuOpen(false)}>SDK 체험하기 <ArrowUpRight size={15} aria-hidden="true" /></a>
           <button className="vc-menu-button vc-icon-button" ref={menuButton} aria-expanded={menuOpen} aria-controls="mobile-nav"
             aria-label={menuOpen ? "메뉴 닫기" : "메뉴 열기"} onClick={() => setMenuOpen(!menuOpen)}
             onKeyDown={e => { if (e.key === "Escape") setMenuOpen(false); }}>{menuOpen ? <X size={21} /> : <Menu size={21} />}</button>
@@ -820,8 +858,8 @@ export default function Page() {
               <h1 id="hero-title">카메라 한 대로,<br /> <span className="vc-hero-focus"><em>시선의 움직임</em>을</span> 읽습니다.</h1>
               <p className="vc-intro">{companyIntro}</p>
               <div className="vc-actions">
-                <a className="vc-primary" href={eyedidUrl}>SDK 무료 체험하기 <ArrowRight size={17} aria-hidden="true" /></a>
-                <button className="vc-secondary" onClick={event => openDemo(event.currentTarget)}><Play size={15} />라이브 데모 보기</button>
+                <a className="vc-primary" href={eyedidSdkUrl}>SDK 무료 체험하기 <ArrowRight size={17} aria-hidden="true" /></a>
+                <button className="vc-secondary" onClick={event => openDemo(event.currentTarget)}><Play size={15} aria-hidden="true" />시선 기록 예시 보기</button>
               </div>
             </div>
             <div id="reading-preview" className="vc-showcase"><Tablet angled><Playback active={!demoOpen} startAt={returnPause} /></Tablet></div>
