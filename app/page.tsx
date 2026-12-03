@@ -1,78 +1,93 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import {
   motion, useInView, useMotionValue, useMotionValueEvent, useScroll, useTransform,
   type MotionValue,
 } from "framer-motion";
 import {
-  ArrowRight, ArrowUp, ArrowUpRight, BookOpen, CornerUpLeft, Globe, Menu,
+  ArrowDown, ArrowRight, ArrowUpRight, BookOpen, CornerUpLeft, Globe,
   NotebookPen, Pause, Play, SkipBack, X,
 } from "lucide-react";
+import { SiteFooter, SiteHeader } from "./site-navigation";
+import { latestNews } from "./company-history/latest-news";
+import { formatHistoryDate } from "./company-history/history-date";
+import eyeImage from "./assets/visualcamp-eye.webp";
+import gitexPhoto from "./assets/visualcamp-gitex-2022.webp";
+import schoolWordmark from "./assets/read-for-school-wordmark.webp";
 
 type Layer = "path" | "heat" | "story";
-const eyedidSdkUrl = "https://sdk.eyedid.ai/";
 const platforms = ["iOS", "Android", "Web", "Unity", "Windows", "macOS"] as const;
-const navigation = [["기술 소개", "#technology"], ["교육 제품", "#education"]] as const;
-const companyIntro = "스마트폰 전면 카메라나 노트북 웹캠으로 사용자가 화면 어디를 바라보는지 추정합니다. 태블릿 예시에서 독자가 어느 단어에 머물고 어디로 되돌아갔는지 살펴보세요.";
+const companyMilestones = [
+  { year: "2014", event: "VisualCamp is founded and begins research into mobile eye tracking." },
+  { year: "2020", event: "The company establishes a U.S. corporation." },
+  { year: "2021", event: "VisualCamp wins a Global Mobile Award at MWC." },
+  { year: "2022–2023", event: "SeeSo SDK and SeeSo Edu earn CES Innovation Awards in consecutive years." },
+  { year: "2024–2025", event: "READ for School launches in 2024, followed by ReadAI for private academies in 2025." },
+  { year: "2026", event: "VisualCamp launches ReadClass for English reading and Cheonjimun for the reading section of Korea’s college entrance exam." },
+] as const;
 
 const classroomProducts = [
   {
     "key": "readai",
-    "short": "리드AI",
+    "short": "ReadAI",
     "homepage": "https://readai.kr/",
-    "edition": "학원용",
-    "lesson": "한 학생의 다음 책을 고릅니다.",
-    "application": "학생이 눈길을 멈춘 질문과 글에서 찾은 답을 함께 봅니다. 선생님은 RoCAT 문해력 평가를 보며 다음 책과 훈련을 고른 이유를 학부모에게 설명할 수 있습니다.",
-    "feedback": "질문을 읽고 ‘밀’이라는 답을 글에서 직접 찾았네요. 다음에는 밀을 많이 먹는 이유도 찾아볼까요?"
+    "edition": "For academies",
+    "lesson": "Choose a student’s next book",
+    "application": "Tutors review the question a student paused on alongside the answer they found. The RoCAT literacy assessment helps them explain their choice of book and reading exercise to parents.",
+    "feedback": "You found “wheat” in the text. What clues tell you why so many people eat it?"
   },
   {
     "key": "school",
-    "short": "리드포스쿨",
-    "homepage": "https://www.readfor.school/ko",
-    "edition": "학교용",
-    "lesson": "한 반의 다음 수업을 준비합니다.",
-    "application": "학생들이 다시 본 구절과 핵심 문장으로 고른 답을 함께 살핍니다. 교사는 학급의 응답을 비교해 다음 시간에 요지와 사례를 구분하는 연습을 준비할 수 있습니다.",
-    "feedback": "밀을 많이 먹는 이유를 밀이 자라는 땅의 조건과 연결해서 설명했어요."
+    "short": "READ for School",
+    "homepage": "https://www.readfor.school/en",
+    "edition": "For schools",
+    "lesson": "Plan the next class reading lesson",
+    "application": "Teachers compare the phrases students reread with the sentences they chose as the main idea. The class responses help them plan a lesson on telling a main idea from a supporting example.",
+    "feedback": "You connected the places wheat can grow with the reason it feeds so many people."
   }
 ] as const;
 type EducationProduct = (typeof classroomProducts)[number];
 
-// Passage from the supplied READ for School preview: https://www.readfor.school/ko
+// Adapted from the wheat passage in the READ for School preview.
+const passageTitle = "Wheat Around the World";
 const passage = [
-  "세계 사람들은 어떤 재료로 만든 음식을 가장 많이 먹을까요? 바로 밀이에요. 밀은 쌀, 옥수수와 함께 세계 3대 곡물이에요.",
-  "밀은 비가 적게 내리고",
-  "풀이 자랄 수 있는 대부분의 땅에서 밀은 쉽게 생산됩니다. 그래서 밀로 만든 음식을 매일 먹는 사람들이 많습니다.",
+  "What grain do people around the world eat? Wheat. It is one of the three major grains, along with rice and corn.",
+  "Wheat needs little rain to grow.",
+  "Farmers can grow it on land where grasses thrive. That is why people around the world eat foods made from wheat.",
 ].map(paragraph => paragraph.split(" "));
 const words = passage.flat();
 const paragraphStarts = passage.map((_, i) => passage.slice(0, i).flat().length);
 
 function createReadingExample() {
-  // Simulated fixations. Each pair is a word offset inside its paragraph and a dwell time in ms.
-  const groups: { paragraph: number; stops: [number, number][] }[] = [
-    { paragraph: 0, stops: [[0, 340], [1, 450], [3, 390], [5, 580], [7, 320], [8, 1120], [10, 610], [13, 390], [16, 420], [13, 530], [17, 670]] },
-    { paragraph: 1, stops: [[0, 360], [1, 460], [3, 570]] },
+  // Word offsets and dwell times (ms) for the simulated English reading session.
+  type Stop = [offset: number, dwell: number, cue?: "question" | "reread"];
+  const groups: { paragraph: number; stops: Stop[] }[] = [
+    { paragraph: 0, stops: [[0, 340], [1, 450], [3, 390], [4, 580], [6, 320], [7, 1120, "question"], [8, 610], [14, 390], [16, 420], [14, 530], [19, 420], [21, 670]] },
+    { paragraph: 1, stops: [[0, 360], [2, 460], [3, 570], [5, 390]] },
     { paragraph: 2, stops: [[0, 490], [1, 320], [4, 480], [5, 500]] },
-    { paragraph: 1, stops: [[1, 840], [3, 500]] }, // Back from “땅에서” to “비가”.
-    { paragraph: 2, stops: [[0, 460], [4, 550], [5, 400], [7, 330], [8, 680], [9, 340], [11, 420], [12, 470], [14, 350], [15, 550], [16, 710]] },
+    { paragraph: 1, stops: [[3, 840, "reread"], [5, 500]] }, // Back from “land” to “rain”.
+    { paragraph: 2, stops: [[0, 460], [2, 550], [5, 400], [7, 330], [8, 680], [9, 340], [11, 420], [12, 470], [15, 350], [17, 550], [20, 710]] },
   ];
   let elapsed = 0;
   let previousWord = -1;
-  const visits = groups.flatMap(group => group.stops.map(([offset, dwell]) => {
+  const visits = groups.flatMap(group => group.stops.map(([offset, dwell, cue]) => {
     const word = paragraphStarts[group.paragraph] + offset;
     const returning = word < previousWord;
     const start = elapsed;
     const depart = start + dwell;
     elapsed = depart + 75; // Brief movement between fixations.
     previousWord = word;
-    return { word, dwell, returning, start, depart };
+    return { word, dwell, returning, start, depart, cue };
   }));
   const duration = visits[visits.length - 1].depart;
   return { duration, visits: visits.map(v => ({ ...v, start: v.start / duration, depart: v.depart / duration })) };
 }
 const reading = createReadingExample();
 const visitsByWord = words.map((_, i) => reading.visits.filter(visit => visit.word === i));
-const questionVisit = visitsByWord[words.indexOf("먹을까요?")][0];
+const questionVisit = reading.visits.find(visit => visit.cue === "question")!;
 const questionPause = (questionVisit.start + questionVisit.depart) / 2;
 const readingTimes = reading.visits.flatMap(v => [v.start, v.depart]);
 function fixationAt(time: number) {
@@ -81,17 +96,17 @@ function fixationAt(time: number) {
 }
 const easing = [0.22, 1, 0.36, 1] as const;
 
-const beforeReturn = visitsByWord[words.indexOf("땅에서")][0];
-const returnVisit = visitsByWord[words.indexOf("비가")][1];
-const returnVisitIndex = reading.visits.indexOf(returnVisit);
+const returnVisitIndex = reading.visits.findIndex(visit => visit.cue === "reread");
+const beforeReturn = reading.visits[returnVisitIndex - 1];
+const returnVisit = reading.visits[returnVisitIndex];
 const returnPause = (returnVisit.start + returnVisit.depart) / 2;
 const chapters = [
-  { device: "tablet", start: 0, kicker: "Eyedid(아이디드)", lead: "상품명과 가격,", emphasis: "무엇을 먼저 볼까요?",
-    copy: "디자인팀은 Eyedid로 두 광고 시안을 비교합니다. 시선 경로를 보면 무엇을 먼저 봤는지, 히트맵의 진한 색을 보면 어디에 오래 머물렀는지 알 수 있습니다.", snapshot: 1 },
-  { device: "laptop", start: .36, kicker: "시선추적 기술", lead: "카메라 한 대로", emphasis: "시선을 따라갑니다.",
-    copy: "웹캠에 비친 눈의 움직임으로 화면 어디를 바라보는지 추정합니다. 지문 위의 주황색 선은 읽은 순서를, 원의 크기는 단어에 머문 시간을 보여줍니다.", snapshot: questionPause },
-  { device: "phones", start: .68, kicker: "모바일 읽기 분석", lead: "어느 구절을", emphasis: "다시 읽었을까요?",
-    copy: "‘땅에서’까지 읽던 눈길이 ‘비가’로 돌아옵니다. 파란 점선으로 다시 읽은 곳을 찾고, 문항에 쓴 답과 함께 읽기 과정을 되짚어 보세요.", snapshot: returnPause },
+  { device: "tablet", start: 0, kicker: "Eyedid", lead: "The name or the price,", emphasis: "which comes first?",
+    copy: "A design team compares two versions of the same ad. Follow the gaze path to see which detail the viewer noticed first.", snapshot: 1 },
+  { device: "laptop", start: .36, kicker: "Reading with a webcam", lead: "Where does", emphasis: "a reader pause?",
+    copy: "The orange line follows a reader through the passage. Each circle marks a pause. Watch the circle grow as the reader lingers at the end of the question.", snapshot: questionPause },
+  { device: "phones", start: .68, kicker: "Mobile reading", lead: "Which word did", emphasis: "the reader revisit?",
+    copy: `The reader gets to “${words[beforeReturn.word]}” and looks back at “${words[returnVisit.word]}”. The dashed blue line connects those two words, even when the text wraps differently on each phone.`, snapshot: returnPause },
 ] as const;
 type Chapter = (typeof chapters)[number];
 const sceneTransition = { duration: .3, ease: easing };
@@ -111,8 +126,60 @@ function useReducedMotion() {
   return useMediaMatch(reducedMotionQuery);
 }
 
-function Brand() {
-  return <a href="#top" className="vc-brand" aria-label="VisualCamp 홈"><span aria-hidden="true" /></a>;
+function CompanyProfile() {
+  return (
+    <section id="company" className="vc-company" aria-labelledby="company-title">
+      <div className="vc-shell">
+        <div className="vc-company-profile">
+          <div className="vc-company-copy">
+            <h2 id="company-title">About VisualCamp</h2>
+            <p className="vc-company-lead">VisualCamp develops AI eye tracking software for mobile interfaces, research, and education.</p>
+            <p>The team set out to bring eye tracking to the cameras people already own. Developers can use its Eyedid SDK (formerly SeeSo) to let readers turn a page with their eyes. VisualCamp’s reading tools show teachers where students pause or reread a word.</p>
+            <dl className="vc-company-facts">
+              <div><dt>Headquarters</dt><dd>Seoul, South Korea</dd></div>
+              <div><dt>Co-founders</dt><dd>Yunchan Suk and Jaeseung Park</dd></div>
+            </dl>
+            <nav className="vc-company-products" aria-label="Education product websites">
+              {classroomProducts.map(product => (
+                <a key={product.key} href={product.homepage}>{product.short} <ArrowUpRight size={15} aria-hidden="true" /></a>
+              ))}
+            </nav>
+          </div>
+          <figure className="vc-company-photo">
+            <Image src={gitexPhoto} alt="A VisualCamp representative holding the award onstage with the presenters." unoptimized />
+            <figcaption>
+              <a href="https://visual.camp/visualcamp-wins-future-innovators-award-at-gitex-2022-dubai/">
+                Future Innovators Award at GITEX 2022, Dubai <ArrowUpRight size={14} aria-hidden="true" />
+              </a>
+            </figcaption>
+          </figure>
+        </div>
+        <div id="milestones" className="vc-company-history">
+          <div className="vc-history-heading">
+            <h3>Selected milestones</h3>
+            <Link href="/company-history/">Official company history <ArrowRight size={15} aria-hidden="true" /></Link>
+          </div>
+          <ol className="vc-milestones">
+            {companyMilestones.map(({ year, event }) => <li key={year}><span>{year}</span><p>{event}</p></li>)}
+          </ol>
+        </div>
+        <section id="company-news" className="vc-company-news" aria-labelledby="latest-news-title">
+          <div className="vc-history-heading">
+            <h3 id="latest-news-title">Latest news</h3>
+            <Link href="/company-history/#archive">Browse all news <ArrowRight size={15} aria-hidden="true" /></Link>
+          </div>
+          <ul>
+            {latestNews.map(({ id, date, headline }) => (
+              <li key={id}>
+                <time dateTime={date}>{formatHistoryDate(date)}, {date.slice(0, 4)}</time>
+                <Link href={`/company-history/#${id}`}>{headline} <ArrowRight size={15} aria-hidden="true" /></Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </section>
+  );
 }
 
 function PlatformMark({ name }: { name: (typeof platforms)[number] }) {
@@ -131,7 +198,7 @@ function Platforms() {
   return (
     <section id="platforms" aria-labelledby="platforms-title" className="vc-platforms">
       <div className="vc-shell vc-platform-row">
-        <h2 id="platforms-title">SDK 지원 플랫폼</h2>
+        <h2 id="platforms-title">SDK platforms</h2>
         <div className="vc-platform-window">
           <div className="vc-platform-track">
             {[0, 1].map(copy => <ul key={copy} className="vc-platform-cycle" aria-hidden={copy === 1 || undefined}>
@@ -228,16 +295,16 @@ function Scanpath({ boxes, progress, current, focusReturn = false }: {
 
 function TraceLegend({ layer = "path" }: { layer?: Layer | "report" }) {
   return <div className="vc-trace-legend">
-    {(layer === "heat" || layer === "report") && <span><i className="vc-heat-swatch" />진할수록 오래 머문 어절</span>}
+    {(layer === "heat" || layer === "report") && <span><i className="vc-heat-swatch" />Darker means a longer pause</span>}
     {layer !== "heat" && <>
-      <span><i className="vc-line-key" />앞으로 읽기</span>
-      <span><i className="vc-line-key vc-back-key" />되돌아읽기</span>
-      <span className="vc-size-key">큰 원일수록 오래 머묾</span>
+      <span><i className="vc-line-key" />Reading forward</span>
+      <span><i className="vc-line-key vc-back-key" />Rereading</span>
+      <span className="vc-size-key">Larger circle, longer pause</span>
     </>}
   </div>;
 }
 
-function TrackingScreen({ progress, layer = "path", control, device = "태블릿", handset = false, followWord = handset, imageTime, focusReturn = false }: {
+function TrackingScreen({ progress, layer = "path", control, device = "tablet", handset = false, followWord = handset, imageTime, focusReturn = false }: {
   progress: MotionValue<number>; layer?: Layer; control?: ReactNode; device?: string; handset?: boolean; followWord?: boolean; imageTime?: number;
   focusReturn?: boolean;
 }) {
@@ -283,11 +350,11 @@ function TrackingScreen({ progress, layer = "path", control, device = "태블릿
     viewport.scrollTop = Math.max(0, word.top + (word.height - viewport.clientHeight) / 2);
   }, [boxes, currentWord, followWord]);
   return (
-    <div className="vc-screen" role="group" aria-label={`밀 — 세계인의 주식, ${device} 시선추적 활용 예시`}>
+    <div className="vc-screen" role="group" aria-label={`${passageTitle}, ${device} gaze sample`}>
       <div className="vc-reader">
         <div className="vc-reader-top">
-          <div><span className="vc-reading-label">읽기 지문</span><p className="vc-reading-title">밀 — 세계인의 주식</p></div>
-          <span className="vc-reading-example">활용 예시</span>
+          <div><span className="vc-reading-label">Reading passage</span><p className="vc-reading-title">{passageTitle}</p></div>
+          <span className="vc-reading-example">Sample</span>
         </div>
         <div className="vc-reader-page">
           {!handset && <TraceLegend layer={imageTime === undefined ? layer : "report"} />}
@@ -307,7 +374,7 @@ function TrackingScreen({ progress, layer = "path", control, device = "태블릿
                 );
               })}
             </p>)}
-            {imageReady && <svg className="vc-record-image" role="img" aria-label="밀 — 세계인의 주식, 읽기 히트맵과 읽기 경로">
+            {imageReady && <svg className="vc-record-image" role="img" aria-label={`Reading heatmap and gaze path for ${passageTitle}`}>
               <defs><radialGradient id="vc-report-warmth"><stop stopColor="#e98c3c" /><stop offset=".62" stopColor="#ffc483" /><stop offset="1" stopColor="#ffc483" stopOpacity="0" /></radialGradient></defs>
               {boxes.map((box, i) => <ellipse key={i} data-heat-word={i} cx={box.left + box.width / 2} cy={box.top + box.height / 2}
                 rx={box.width * .55} ry={box.height * .43} fill="url(#vc-report-warmth)" opacity={wordWarmth(i, imageTime) * .7} />)}
@@ -332,15 +399,15 @@ function PlaybackControls({ progress, playing, toggle, seek }: {
   const [position, setPosition] = useState(() => percent.get());
   useMotionValueEvent(percent, "change", setPosition);
   return (
-    <div className="vc-player" role="group" aria-label="예시 경로 재생">
+    <div className="vc-player" role="group" aria-label="Gaze playback">
       <div className="vc-player-buttons">
-        <button type="button" aria-label="처음으로 되감기" onClick={() => seek(0)}><SkipBack size={15} /></button>
-        <button type="button" className="vc-playback" onClick={toggle} aria-label={playing ? "예시 재생 일시정지" : "예시 재생 시작"}>
+        <button type="button" aria-label="Rewind to the start" onClick={() => seek(0)}><SkipBack size={15} /></button>
+        <button type="button" className="vc-playback" onClick={toggle} aria-label={playing ? "Pause playback" : "Play recording"}>
           {playing ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
         </button>
       </div>
       <input className="vc-scrubber" type="range" min={0} max={100} step={1} value={position}
-        aria-label="예시 경로 재생 위치" aria-valuetext={`${position}%`}
+        aria-label="Playback position" aria-valuetext={`${position}%`}
         style={{ "--played": `${position}%` } as CSSProperties}
         onChange={event => { const value = event.currentTarget.valueAsNumber; setPosition(value); seek(value / 100); }} />
     </div>
@@ -399,7 +466,7 @@ function Laptop({ progress }: { progress: MotionValue<number> }) {
   return <div className="vc-laptop">
     <div className="vc-laptop-lid">
       <i className="vc-camera" aria-hidden="true" />
-      <TrackingScreen progress={progress} device="노트북" layer="story" followWord />
+      <TrackingScreen progress={progress} device="laptop" layer="story" followWord />
     </div>
     <div className="vc-laptop-base" aria-hidden="true">
       <i className="vc-laptop-keys" /><i className="vc-laptop-pad" />
@@ -411,23 +478,23 @@ function AdComparison({ progress }: { progress: MotionValue<number> }) {
   const first = useTransform(progress, [0, .2, 1], [0, 1, 1]);
   const route = useTransform(progress, [.25, .65], [0, 1]);
   const second = useTransform(progress, [.56, .74], [0, 1]);
-  return <div className="vc-screen vc-ad-screen" role="group" aria-label="Eyedid 광고 시안 비교 활용 예시">
+  return <div className="vc-screen vc-ad-screen" role="group" aria-label="Eyedid ad comparison example">
     <div className="vc-ad-page">
       <header className="vc-ad-header">
-        <div><p className="vc-reading-label">Eyedid</p><p className="vc-reading-title">광고 시안 비교</p></div>
-        <span className="vc-reading-example">활용 예시</span>
+        <div><p className="vc-reading-label">Eyedid</p><p className="vc-reading-title">Comparing two ads</p></div>
+        <span className="vc-reading-example">Sample</span>
       </header>
       <div className="vc-ad-grid">
         {(["A", "B"] as const).map(version => {
           const priceFirst = version === "A";
-          return <figure key={version} className="vc-ad-version" aria-label={`광고 시안 ${version}`}>
+          return <figure key={version} className="vc-ad-version" aria-label={`Ad ${version}`}>
             <div className="vc-ad-poster">
-              <div className="vc-ad-photo" role="img" aria-label="통밀빵 한 덩이와 잘라 놓은 두 조각">
-                <span aria-hidden="true">{version}안</span>
+              <div className="vc-ad-photo" role="img" aria-label="A whole wheat loaf with two slices">
+                <span aria-hidden="true">Ad {version}</span>
               </div>
               <div className="vc-ad-type">
-                <strong><span><motion.i aria-hidden="true" style={{ opacity: first }} />{priceFirst ? "6,800원" : "하루 통밀빵"}</span></strong>
-                <small><span><motion.i aria-hidden="true" style={{ opacity: second }} />{priceFirst ? "하루 통밀빵" : "6,800원"}</span></small>
+                <strong><span><motion.i aria-hidden="true" style={{ opacity: first }} />{priceFirst ? "₩6,800" : "Daily Wheat"}</span></strong>
+                <small><span><motion.i aria-hidden="true" style={{ opacity: second }} />{priceFirst ? "Daily Wheat" : "₩6,800"}</span></small>
                 <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                   <motion.path d="M 28 28 L 19 75" fill="none" vectorEffect="non-scaling-stroke" style={{ pathLength: route }} />
                 </svg>
@@ -436,12 +503,12 @@ function AdComparison({ progress }: { progress: MotionValue<number> }) {
               </div>
             </div>
             <figcaption>
-              {priceFirst ? "가격" : "상품명"} <ArrowRight size={14} aria-label="다음" /> {priceFirst ? "상품명" : "가격"}
+              {priceFirst ? "Price" : "Name"} <ArrowRight size={14} aria-label="then" /> {priceFirst ? "Name" : "Price"}
             </figcaption>
           </figure>;
         })}
       </div>
-      <p className="vc-ad-decision">상품명을 알리는 캠페인에는 이름을 먼저 본 <strong>B안</strong>을 고릅니다.</p>
+      <p className="vc-ad-decision">For a campaign introducing the name, the team picks <strong>Ad B</strong>.</p>
     </div>
   </div>;
 }
@@ -450,7 +517,7 @@ function PhonePair({ progress, leftTravel, rightTravel }: {
   progress: MotionValue<number>; leftTravel?: MotionValue<string>; rightTravel?: MotionValue<string>;
 }) {
   return <div className="vc-phone-pair">
-    {(["iPhone 18 Pro Max", "갤럭시"] as const).map((name, i) => (
+    {(["iPhone 18 Pro Max", "Galaxy"] as const).map((name, i) => (
       <motion.div key={name} className="vc-handset" data-handset={i === 0 ? "iphone" : "galaxy"}
         style={{ x: i === 0 ? leftTravel : rightTravel }}>
         <div className="vc-phone-frame">
@@ -471,7 +538,7 @@ function Reveal({ children, className = "" }: { children: ReactNode; className?:
 
 function ReportImage({ time }: { time: number }) {
   const frozen = useMotionValue(time);
-  return <TrackingScreen progress={frozen} imageTime={time} device="읽기 리포트" />;
+  return <TrackingScreen progress={frozen} imageTime={time} device="reading report" />;
 }
 
 function ReadingReport({ capturedTime }: { capturedTime: number }) {
@@ -481,33 +548,34 @@ function ReadingReport({ capturedTime }: { capturedTime: number }) {
   const longest = visits.reduce((a, b) => elapsedDwell(a, time) >= elapsedDwell(b, time) ? a : b);
   const dwell = elapsedDwell(longest, time);
   const returnIndex = visits.reduce((last, visit, i) => visit.returning ? i : last, -1);
+  const returns = visits.filter(visit => visit.returning).length;
   return (
-    <div className="vc-report" role="group" aria-label="밀 — 세계인의 주식 읽기 리포트">
+    <div className="vc-report" role="group" aria-label={`Reading report for ${passageTitle}`}>
       <figure className="vc-report-figure">
         <figcaption>
-          <span>읽기 경로와 히트맵</span>
-          {capturedTime < 1 ? <select aria-label="이미지와 설명의 기록 범위" value={scope}
+          <span>Gaze path and heatmap</span>
+          {capturedTime < 1 ? <select aria-label="Report time range" value={scope}
             onChange={event => setScope(event.target.value === "played" ? "played" : "full")}>
-            <option value="full">전체 기록</option><option value="played">재생 위치까지</option>
-          </select> : <small>전체 기록</small>}
+            <option value="full">Full recording</option><option value="played">Up to playhead</option>
+          </select> : <small>Full recording</small>}
         </figcaption>
         <ReportImage key={time} time={time} />
       </figure>
       <div className="vc-report-notes">
         <section>
-          <h3>시선이 머문 곳</h3>
-          <p>{dwell < 10 ? "‘세계’에서 읽기가 시작됩니다." : <>한 번에 가장 오래 본 어절은 <strong>‘{words[longest.word]}’</strong>입니다. 이곳에 약 {(dwell / 1000).toLocaleString("ko-KR", { maximumFractionDigits: 2 })}초 동안 시선이 머물렀습니다.</>}</p>
+          <h3>Longest pause</h3>
+          <p>{dwell < 10 ? <>Reading starts at “{words[0]}”.</> : <>The reader paused longest on <strong>“{words[longest.word]}”</strong> for {(dwell / 1000).toLocaleString("en-US", { maximumFractionDigits: 2 })} s.</>}</p>
         </section>
         <section>
-          <h3><CornerUpLeft size={15} aria-hidden="true" />되돌아읽기</h3>
-          <p>{returnIndex < 0 ? "이 구간의 눈길은 지문의 순서대로 이어집니다." :
-            <>앞서 읽은 어절로 {visits.filter(visit => visit.returning).length}번 돌아왔습니다. 마지막에는 <strong>‘{words[visits[returnIndex - 1].word]}’</strong>를 읽다가 <strong>‘{words[visits[returnIndex].word]}’</strong>를 다시 보았습니다.</>}</p>
+          <h3><CornerUpLeft size={15} aria-hidden="true" />Rereading</h3>
+          <p>{returnIndex < 0 ? "So far, the reader has moved forward through the passage." :
+            <>The reader looked back {returns === 1 ? "once" : `${returns} times`}. The latest return was from <strong>“{words[visits[returnIndex - 1].word]}”</strong> to <strong>“{words[visits[returnIndex].word]}”</strong>.</>}</p>
         </section>
         <section>
-          <h3>응답에서 확인한 내용</h3>
-          <p className="vc-report-question">밀은 어떤 땅에서 자랄 수 있나요?</p>
-          <blockquote><span>학생 응답 예시</span>“풀이 자랄 수 있는 대부분의 땅에서 자라요.”</blockquote>
-          <p>학생은 답에서 밀이 자라는 땅의 조건을 짚었습니다.</p>
+          <h3>Reading comprehension</h3>
+          <p className="vc-report-question">What kind of land can wheat grow on?</p>
+          <blockquote><span>Sample student answer</span>“It can grow on land where grasses thrive.”</blockquote>
+          <p>The student used a detail from the passage to describe where wheat grows.</p>
         </section>
       </div>
     </div>
@@ -517,9 +585,9 @@ function ReadingReport({ capturedTime }: { capturedTime: number }) {
 function ChapterCopy({ chapter }: { chapter: Chapter }) {
   return <>
     <p className="vc-kicker">{chapter.kicker}</p>
-    <h2><span>{chapter.lead}</span> <em>{chapter.emphasis}</em></h2>
+    <h3><span>{chapter.lead}</span> <em>{chapter.emphasis}</em></h3>
     <p className="vc-story-copy">{chapter.copy}</p>
-    {chapter.device === "tablet" && <p className="vc-sdk-note">개발팀은 Eyedid SDK(소프트웨어 개발 도구 모음)로 앱이나 웹에 시선추적을 넣을 수 있습니다.</p>}
+    {chapter.device === "tablet" && <p className="vc-sdk-note">Developers can add eye tracking to apps and websites with the Eyedid SDK.</p>}
   </>;
 }
 
@@ -597,10 +665,20 @@ function ScrollReadingStory() {
   );
 }
 
-function Story() {
+function Story({ demoOpen, openDemo }: { demoOpen: boolean; openDemo: (trigger: HTMLButtonElement) => void }) {
   const stacked = useMediaMatch(stackedStoryQuery);
   return (
-    <section id="technology" className="vc-story" aria-label="시선추적 기술과 Eyedid 활용 예시">
+    <section id="technology" className="vc-story" aria-labelledby="technology-title">
+      <header className="vc-technology-intro">
+        <div className="vc-shell vc-technology-overview">
+          <div className="vc-technology-copy">
+            <h2 id="technology-title">Eye Tracking Technology</h2>
+            <p>Our software uses the device’s front camera to estimate where someone looks on the screen. The gaze path follows their eyes from one point to the next. The heatmap highlights the areas they look at longest.</p>
+            <button className="vc-secondary" onClick={event => openDemo(event.currentTarget)}><Play size={15} aria-hidden="true" />View gaze demo</button>
+          </div>
+          <div id="reading-preview" className="vc-showcase"><Tablet angled><Playback active={!demoOpen} startAt={returnPause} /></Tablet></div>
+        </div>
+      </header>
       {stacked ? <div className="vc-shell vc-stacked-story">
         {chapters.map(chapter => <StackedChapter key={chapter.device} chapter={chapter} />)}
       </div> : <ScrollReadingStory />}
@@ -611,49 +689,50 @@ function Story() {
 function EducationPassage({ academy }: { academy: boolean }) {
   // Both excerpts use the same words and recorded fixations as the reading preview.
   const start = academy ? 0 : paragraphStarts[1];
-  const end = academy ? words.indexOf("밀이에요.") + 1 : words.indexOf("생산됩니다.") + 1;
+  const end = academy ? words.indexOf("Wheat.") + 1 : words.indexOf("thrive.") + 1;
   const markedWord = academy ? questionVisit.word : returnVisit.word;
   return <figure className="vc-edu-passage">
-    <figcaption>밀 — 세계인의 주식</figcaption>
+    <figcaption>{passageTitle}</figcaption>
     <p>{words.slice(start, end).map((word, i) => <Fragment key={start + i}>
       {i > 0 && " "}{start + i === markedWord ? <mark>{word}</mark> : word}
     </Fragment>)}</p>
-    <small>{academy ? "시선이 머문 어절" : "‘땅에서’ 뒤에 다시 본 어절"}</small>
+    <small>{academy ? "The reader paused on the highlighted word." : `The reader returned here after “${words[beforeReturn.word]}”.`}</small>
   </figure>;
 }
 
 function EducationTablet({ product, reveal }: { product: EducationProduct; reveal: MotionValue<number> }) {
   const academy = product.key === "readai";
   const audience = product.edition;
+  const productName = academy ? <strong>{product.short}</strong>
+    : <Image className="vc-school-wordmark" src={schoolWordmark} alt={product.short} unoptimized />;
   const cover = useTransform(reveal, value => 1 - value);
   const entered = useTransform(reveal, value => value >= .5);
   const [open, setOpen] = useState(() => entered.get());
   useMotionValueEvent(entered, "change", setOpen);
   return <div className="vc-edu-preview" data-edition={product.key}>
     <Tablet>
-      <div className="vc-screen vc-edu-screen" role="group" aria-label={audience + " " + product.short + " 태블릿"}>
+      <div className="vc-screen vc-edu-screen" role="group" aria-label={`${product.short} tablet preview`}>
         <motion.div className="vc-edu-app" aria-hidden={!open} style={{ opacity: reveal }}>
           <header className="vc-edu-toolbar">
-            <strong><i className="vc-app-mark" aria-hidden="true" />{product.short}</strong><span>{audience}</span>
+            {productName}<span>{audience}</span>
           </header>
           <div className="vc-edu-dashboard">
-            <p className="vc-edu-context">{academy ? "개인 읽기 기록" : "1반의 읽기 과제"} · 활용 예시</p>
+            <p className="vc-edu-context">{academy ? "Individual reading record" : "Class reading assignment"} · Sample</p>
             <EducationPassage academy={academy} />
             <div className="vc-edu-response">
-              <p>{academy ? "학생 A가 찾은 답" : "학생 A가 쓴 요약"}</p>
-              <blockquote>{academy ? "“세계 사람들이 많이 먹는 곡물은 밀이에요.”" : "“여러 곳에서 키울 수 있어 밀을 많이 먹어요.”"}</blockquote>
+              <p>{academy ? "Student A’s answer" : "Student A’s summary"}</p>
+              <blockquote>{academy ? "“People around the world eat wheat.”" : "“Wheat feeds many people because it grows in many places.”"}</blockquote>
             </div>
             <div className="vc-edu-assignment">
               {academy ? <BookOpen aria-hidden="true" /> : <NotebookPen aria-hidden="true" />}
-              <div><span>{academy ? "다음 책 · 흥부전" : "핵심 문장 고르기"}</span>
-                <strong>{academy ? "원인과 결과 찾기" : "2명 제출 · 1명 읽는 중"}</strong></div>
+              <div><span>{academy ? "Next book · The Tale of Heungbu" : "Choose the main idea"}</span>
+                <strong>{academy ? "Find the cause and effect" : "2 submitted · 1 reading"}</strong></div>
             </div>
           </div>
         </motion.div>
         <motion.div className="vc-edu-launch" aria-hidden={open} style={{ opacity: cover }}>
-          <i className="vc-app-mark" aria-hidden="true" />
-          <strong>{product.short}</strong>
-          <span>{academy ? "학원용 · 개인 독서 지도" : "학교용 · 학급 문해력 수업"}</span>
+          {productName}
+          <span>{academy ? "Individual reading instruction" : "Classroom literacy lessons"}</span>
         </motion.div>
       </div>
     </Tablet>
@@ -705,7 +784,7 @@ function EducationSection() {
   return <section ref={section} id="education" className="vc-education" data-paired={paired} data-stacked={stacked} aria-labelledby="education-title">
     <div className="vc-education-stage">
       <div className="vc-shell vc-education-layout">
-        <header className="vc-education-heading"><h2 id="education-title">학원과 학교의 읽기 지도</h2></header>
+        <header className="vc-education-heading"><h2 id="education-title">Reading instruction for academies and schools</h2></header>
         <div className="vc-education-notes">
           {classroomProducts.map(product => {
             const showing = stacked || (product.key === "school") === school;
@@ -716,13 +795,13 @@ function EducationSection() {
                 <h3>{product.short}<small>{product.edition}</small></h3>
                 <h4>{product.lesson}</h4>
                 <p className="vc-application">{product.application}</p>
-                <div className="vc-teacher-note"><p>교사의 피드백 · 활용 예시</p><blockquote>“{product.feedback}”</blockquote></div>
+                <div className="vc-teacher-note"><p>Sample teacher feedback</p><blockquote>“{product.feedback}”</blockquote></div>
               </div>
               {!paired && renderTablet(product)}
             </motion.article>;
           })}
         </div>
-        <div ref={pair} className="vc-edu-pair" role="group" aria-label="학원용과 학교용 태블릿 비교">
+        <div ref={pair} className="vc-edu-pair" role="group" aria-label="Academy and school tablet previews">
           {paired && classroomProducts.map(renderTablet)}
         </div>
       </div>
@@ -764,15 +843,15 @@ function ReadingDemoDialog({ dismiss }: { dismiss: () => void }) {
       }}
       onClick={event => { if (event.target === event.currentTarget) dismiss(); }}>
       <header className="vc-dialog-header">
-        <div><p className="vc-kicker">지문 읽기</p><h2 id="experience-title">{reporting ? "읽기 리포트" : "시선 기록 예시"}</h2></div>
-        <button className="vc-icon-button" aria-label="창 닫기" onClick={dismiss}><X size={20} /></button>
+        <h2 id="experience-title">{reporting ? "Reading report" : "Gaze recording"}</h2>
+        <button className="vc-icon-button" aria-label="Close dialog" onClick={dismiss}><X size={20} /></button>
       </header>
       <div className="vc-dialog-body">
-        <p className="vc-dialog-copy">{reporting ? "지문 위에 남은 시선과 학생이 쓴 답을 함께 살펴보세요." : "미리 만든 시선 기록을 재생합니다. 주황색 실선은 읽은 순서, 파란 점선은 앞 어절로 돌아간 길입니다."}</p>
-        <div className="vc-mode-bar" role="group" aria-label="읽기 기록 보기">
-          <button aria-pressed={!reporting && layer === "path"} onClick={() => showLayer("path")}>시선 경로</button>
-          <button aria-pressed={!reporting && layer === "heat"} onClick={() => showLayer("heat")}>히트맵</button>
-          <button aria-pressed={reporting} onClick={() => setReportAt(position.get())}>읽기 리포트</button>
+        <p className="vc-dialog-copy">{reporting ? "Compare the reader’s gaze with their answer to the question." : "Replay a simulated reading session. The solid orange line follows the reader forward. A dashed blue line marks a return to an earlier word."}</p>
+        <div className="vc-mode-bar" role="group" aria-label="Recording view">
+          <button aria-pressed={!reporting && layer === "path"} onClick={() => showLayer("path")}>Gaze path</button>
+          <button aria-pressed={!reporting && layer === "heat"} onClick={() => showLayer("heat")}>Heatmap</button>
+          <button aria-pressed={reporting} onClick={() => setReportAt(position.get())}>Reading report</button>
         </div>
         <div className="vc-expanded" hidden={reporting}><Tablet><Playback layer={layer} active={!reporting} position={position} /></Tablet></div>
         {reportAt !== null && <ReadingReport capturedTime={reportAt} />}
@@ -783,56 +862,28 @@ function ReadingDemoDialog({ dismiss }: { dismiss: () => void }) {
 
 export default function Page() {
   const [demoOpen, setDemoOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuButton = useRef<HTMLButtonElement>(null);
   const openDemo = (trigger: HTMLButtonElement) => {
     trigger.focus({ preventScroll: true });
-    setMenuOpen(false);
     setDemoOpen(true);
   };
-  const navLinks = navigation.map(([label, href]) => <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</a>);
   return (
     <div id="top" className="vc min-h-screen">
-      <a className="vc-skip" href="#main">본문 바로가기</a>
-      <header className="vc-header sticky top-0 z-40 backdrop-blur-xl">
-        <div className="vc-shell vc-header-row">
-          <Brand />
-          <nav className="vc-desktop-nav" aria-label="주 메뉴">{navLinks}</nav>
-          <a className="vc-nav-cta" href={eyedidSdkUrl} onClick={() => setMenuOpen(false)}>SDK 체험하기 <ArrowUpRight size={15} aria-hidden="true" /></a>
-          <button className="vc-menu-button vc-icon-button" ref={menuButton} aria-expanded={menuOpen} aria-controls="mobile-nav"
-            aria-label={menuOpen ? "메뉴 닫기" : "메뉴 열기"} onClick={() => setMenuOpen(!menuOpen)}
-            onKeyDown={e => { if (e.key === "Escape") setMenuOpen(false); }}>{menuOpen ? <X size={21} /> : <Menu size={21} />}</button>
-        </div>
-        <nav id="mobile-nav" className="vc-mobile-nav" hidden={!menuOpen} aria-label="모바일 주 메뉴"
-          onKeyDown={e => { if (e.key === "Escape") { setMenuOpen(false); menuButton.current?.focus(); } }}>{navLinks}</nav>
-      </header>
+      <SiteHeader onHomePage />
       <main id="main">
-        <section className="vc-hero" aria-labelledby="hero-title">
-          <div className="vc-shell vc-hero-grid">
-            <div className="vc-hero-copy">
-              <p className="vc-kicker">AI EYE TRACKING</p>
-              <h1 id="hero-title">카메라 한 대로,<br /> <span className="vc-hero-focus"><em>시선의 움직임</em>을</span> 읽습니다.</h1>
-              <p className="vc-intro">{companyIntro}</p>
-              <div className="vc-actions">
-                <a className="vc-primary" href={eyedidSdkUrl}>SDK 무료 체험하기 <ArrowRight size={17} aria-hidden="true" /></a>
-                <button className="vc-secondary" onClick={event => openDemo(event.currentTarget)}><Play size={15} aria-hidden="true" />시선 기록 예시 보기</button>
-              </div>
-              <nav className="vc-hero-products" aria-label="교육 제품 홈페이지">
-                {classroomProducts.map(product => (
-                  <a key={product.key} href={product.homepage}>
-                    {product.short} <ArrowUpRight size={14} aria-hidden="true" />
-                  </a>
-                ))}
-              </nav>
-            </div>
-            <div id="reading-preview" className="vc-showcase"><Tablet angled><Playback active={!demoOpen} startAt={returnPause} /></Tablet></div>
+        <section id="intro" className="vc-hero" aria-labelledby="hero-title">
+          <Image className="vc-hero-image" src={eyeImage} alt="" loading="eager" fetchPriority="high" unoptimized />
+          <div className="vc-shell vc-hero-copy">
+            <h1 id="hero-title">Eye tracking for <em>everyday devices.</em></h1>
+            <p className="vc-intro">VisualCamp uses the camera on a phone, tablet, or laptop to follow where people look.</p>
+            <a className="vc-hero-jump" href="#company">Meet VisualCamp <ArrowDown size={17} aria-hidden="true" /></a>
           </div>
         </section>
-        <Story />
+        <CompanyProfile />
+        <Story demoOpen={demoOpen} openDemo={openDemo} />
         <EducationSection />
         <Platforms />
       </main>
-      <footer className="vc-footer"><div className="vc-shell"><Brand /><a href="#top">맨 위로 <ArrowUp size={15} /></a></div></footer>
+      <SiteFooter onHomePage />
       {demoOpen && <ReadingDemoDialog dismiss={() => setDemoOpen(false)} />}
     </div>
   );
