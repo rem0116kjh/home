@@ -14,7 +14,7 @@ import {
 import { SiteFooter, SiteHeader } from "./site-navigation";
 import { latestNews } from "./company-history/latest-news";
 import { formatHistoryDate } from "./company-history/history-date";
-import eyeImage from "./assets/visualcamp-eye.webp";
+import tabletReaderImage from "./assets/visualcamp-tablet-reader.webp";
 import gitexPhoto from "./assets/visualcamp-gitex-2022.webp";
 import schoolWordmark from "./assets/read-for-school-wordmark.webp";
 
@@ -871,7 +871,7 @@ export default function Page() {
       <SiteHeader onHomePage />
       <main id="main">
         <section id="intro" className="vc-hero" aria-labelledby="hero-title">
-          <Image className="vc-hero-image" src={eyeImage} alt="" loading="eager" fetchPriority="high" unoptimized />
+          <Image className="vc-hero-image" src={tabletReaderImage} alt="" loading="eager" fetchPriority="high" unoptimized />
           <div className="vc-shell vc-hero-copy">
             <h1 id="hero-title">Eye tracking for <em>everyday devices.</em></h1>
             <p className="vc-intro">VisualCamp uses the camera on a phone, tablet, or laptop to follow where people look.</p>
