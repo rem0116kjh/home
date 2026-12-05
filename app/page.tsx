@@ -14,7 +14,7 @@ import {
 import { SiteFooter, SiteHeader } from "./site-navigation";
 import { latestNews } from "./company-history/latest-news";
 import { formatHistoryDate } from "./company-history/history-date";
-import tabletReaderImage from "./assets/visualcamp-tablet-reader.webp";
+import tabletReaderImage from "./assets/visualcamp-ipad-pro-11-reader.webp";
 import gitexPhoto from "./assets/visualcamp-gitex-2022.webp";
 import schoolWordmark from "./assets/read-for-school-wordmark.webp";
 
@@ -109,6 +109,12 @@ const chapters = [
     copy: `The reader gets to “${words[beforeReturn.word]}” and looks back at “${words[returnVisit.word]}”. The dashed blue line connects those two words, even when the text wraps differently on each phone.`, snapshot: returnPause },
 ] as const;
 type Chapter = (typeof chapters)[number];
+const chapterModels = {
+  tablet: "iPad Pro 11-inch",
+  laptop: "MacBook Pro 14-inch (M6 Pro) · Concept",
+  phones: "iPhone 18 Pro Max · Galaxy S26 Ultra",
+} as const;
+const educationTabletModel = "iPad Pro 11-inch (M5)";
 const sceneTransition = { duration: .3, ease: easing };
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 const stackedStoryQuery = reducedMotionQuery + ", (max-height: 560px), (max-width: 639px) and (max-height: 650px)";
@@ -304,7 +310,7 @@ function TraceLegend({ layer = "path" }: { layer?: Layer | "report" }) {
   </div>;
 }
 
-function TrackingScreen({ progress, layer = "path", control, device = "tablet", handset = false, followWord = handset, imageTime, focusReturn = false }: {
+function TrackingScreen({ progress, layer = "path", control, device = chapterModels.tablet, handset = false, followWord = handset, imageTime, focusReturn = false }: {
   progress: MotionValue<number>; layer?: Layer; control?: ReactNode; device?: string; handset?: boolean; followWord?: boolean; imageTime?: number;
   focusReturn?: boolean;
 }) {
@@ -444,8 +450,8 @@ function Playback({ layer = "path", active = true, startAt = 0, position }: {
     return () => cancelAnimationFrame(id);
   }, [visible, active, playing, progress]);
   return (
-    <div ref={frame}>
-      <TrackingScreen progress={progress} layer={layer} focusReturn={finished && layer === "path"} control={
+    <div className="vc-playback-frame" ref={frame}>
+      <TrackingScreen progress={progress} layer={layer} followWord focusReturn={finished && layer === "path"} control={
         <PlaybackControls progress={progress} playing={playing}
           seek={time => { setOverride(false); progress.set(time); }}
           toggle={() => { if (!playing && progress.get() >= 1) progress.set(0); setOverride(!playing); }} />
@@ -454,22 +460,27 @@ function Playback({ layer = "path", active = true, startAt = 0, position }: {
   );
 }
 
-function Tablet({ children, angled = false }: { children: ReactNode; angled?: boolean }) {
+function Tablet({ children, model = chapterModels.tablet, angled = false, portrait = false }: {
+  children: ReactNode; model?: string; angled?: boolean; portrait?: boolean;
+}) {
   return (
-    <div className={angled ? "vc-tablet vc-tablet-angled" : "vc-tablet"}>
-      <i className="vc-camera" aria-hidden="true" />{children}
+    <div className={angled ? "vc-tablet vc-tablet-angled" : "vc-tablet"} data-portrait={portrait || undefined} role="group" aria-label={`${model} preview`}>
+      <i className="vc-camera" aria-hidden="true" />
+      <div className="vc-ipad-display">{children}</div>
     </div>
   );
 }
 
 function Laptop({ progress }: { progress: MotionValue<number> }) {
-  return <div className="vc-laptop">
+  return <div className="vc-laptop" role="group" aria-label={`${chapterModels.laptop} preview`}>
     <div className="vc-laptop-lid">
       <i className="vc-camera" aria-hidden="true" />
-      <TrackingScreen progress={progress} device="laptop" layer="story" followWord />
+      <TrackingScreen progress={progress} device={chapterModels.laptop} layer="story" followWord />
     </div>
     <div className="vc-laptop-base" aria-hidden="true">
-      <i className="vc-laptop-keys" /><i className="vc-laptop-pad" />
+      <div className="vc-laptop-deck">
+        <i className="vc-laptop-keys" /><i className="vc-laptop-pad" />
+      </div>
     </div>
   </div>;
 }
@@ -517,8 +528,8 @@ function PhonePair({ progress, leftTravel, rightTravel }: {
   progress: MotionValue<number>; leftTravel?: MotionValue<string>; rightTravel?: MotionValue<string>;
 }) {
   return <div className="vc-phone-pair">
-    {(["iPhone 18 Pro Max", "Galaxy"] as const).map((name, i) => (
-      <motion.div key={name} className="vc-handset" data-handset={i === 0 ? "iphone" : "galaxy"}
+    {(["iPhone 18 Pro Max", "Galaxy S26 Ultra"] as const).map((name, i) => (
+      <motion.div key={name} className="vc-handset" data-handset={i === 0 ? "iphone" : "galaxy"} role="group" aria-label={`${name} preview`}
         style={{ x: i === 0 ? leftTravel : rightTravel }}>
         <div className="vc-phone-frame">
           <i className="vc-phone-camera" aria-hidden="true" />
@@ -585,6 +596,7 @@ function ReadingReport({ capturedTime }: { capturedTime: number }) {
 function ChapterCopy({ chapter }: { chapter: Chapter }) {
   return <>
     <p className="vc-kicker">{chapter.kicker}</p>
+    <p className="vc-device-model">{chapterModels[chapter.device]}</p>
     <h3><span>{chapter.lead}</span> <em>{chapter.emphasis}</em></h3>
     <p className="vc-story-copy">{chapter.copy}</p>
     {chapter.device === "tablet" && <p className="vc-sdk-note">Developers can add eye tracking to apps and websites with the Eyedid SDK.</p>}
@@ -710,8 +722,8 @@ function EducationTablet({ product, reveal }: { product: EducationProduct; revea
   const [open, setOpen] = useState(() => entered.get());
   useMotionValueEvent(entered, "change", setOpen);
   return <div className="vc-edu-preview" data-edition={product.key}>
-    <Tablet>
-      <div className="vc-screen vc-edu-screen" role="group" aria-label={`${product.short} tablet preview`}>
+    <Tablet model={educationTabletModel} portrait>
+      <div className="vc-screen vc-edu-screen" role="group" aria-label={`${product.short} on ${educationTabletModel}`}>
         <motion.div className="vc-edu-app" aria-hidden={!open} style={{ opacity: reveal }}>
           <header className="vc-edu-toolbar">
             {productName}<span>{audience}</span>
@@ -871,7 +883,7 @@ export default function Page() {
       <SiteHeader onHomePage />
       <main id="main">
         <section id="intro" className="vc-hero" aria-labelledby="hero-title">
-          <Image className="vc-hero-image" src={tabletReaderImage} alt="" loading="eager" fetchPriority="high" unoptimized />
+          <Image className="vc-hero-image" src={tabletReaderImage} alt="A reader using an iPad Pro 11-inch at a desk." loading="eager" fetchPriority="high" unoptimized />
           <div className="vc-shell vc-hero-copy">
             <h1 id="hero-title">Eye tracking for <em>everyday devices.</em></h1>
             <p className="vc-intro">VisualCamp uses the camera on a phone, tablet, or laptop to follow where people look.</p>
