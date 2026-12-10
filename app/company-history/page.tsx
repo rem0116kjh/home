@@ -39,7 +39,7 @@ export default function CompanyHistoryPage() {
           <div className="vc-shell">
             <h2>Sources and selection</h2>
             <p>The archive covers public records available by December 3, 2026. The Korean and English newsrooms list the same 54 posts. We also reviewed 35 posts from the company’s earlier blogs, 92 ReadAI and READ for School posts, and releases from partners, researchers and award organizers. Only part of the company’s separate Notion blog was accessible.</p>
-            <p>Each record links to its source and uses the event date where available. CES awards appear under their exhibition year. Translations and repeat announcements share an entry. The source review explains which articles were combined or left out, including local academy profiles, expired offers and tenders.</p>
+            <p>Each distinct source is linked once among the visible records. Records use the event date where available. CES awards appear under their exhibition year. Translations and repeat announcements share an entry. The source review explains which articles were combined or left out, including local academy profiles, expired offers and tenders.</p>
             <p>Some services have no published launch date. As of December 3, VisualCamp offers one-to-one Korean and English reading lessons through <a href="https://www.readsky.kr/">Read SKY <ArrowUpRight size={13} aria-hidden="true" /></a>.</p>
             <div className={styles.references}>
               <a href="./source-review.csv" download>Download the source review <span>(CSV, Korean notes)</span> <ArrowDownToLine size={15} aria-hidden="true" /></a>

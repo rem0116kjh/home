@@ -12,6 +12,18 @@ const periods = [
   { first: 2014, last: 2019, topic: "Early eye tracking research" },
 ];
 
+function linkEachSourceOnce(years: HistoryYear[]) {
+  const linkedSources = new Set<string>();
+  return years.map(({ year, events }) => ({
+    year,
+    events: events.map(event => {
+      const showSourceLink = !linkedSources.has(event.source);
+      linkedSources.add(event.source);
+      return { ...event, showSourceLink };
+    }),
+  }));
+}
+
 export default function ArchiveRecords({ years }: { years: HistoryYear[] }) {
   const [query, setQuery] = useState("");
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -24,6 +36,7 @@ export default function ArchiveRecords({ years }: { years: HistoryYear[] }) {
     }),
   })).filter(group => group.events.length > 0) : years;
   const total = visible.reduce((sum, group) => sum + group.events.length, 0);
+  const linkedYears = linkEachSourceOnce(visible);
 
   return <div className={`vc-shell ${styles.directory}`} id="archive">
     <aside className={styles.tools} aria-label="Find a company record">
@@ -58,22 +71,23 @@ export default function ArchiveRecords({ years }: { years: HistoryYear[] }) {
       <p>No records match “{query.trim()}”.</p>
       <button type="button" onClick={() => { setQuery(""); document.getElementById("archive-search")?.focus(); }}>Clear search</button>
     </div> : <ol className={styles.years} role="list" aria-label="Company history, newest first">
-      {visible.map(({ year, events }) => (
+      {linkedYears.map(({ year, events }) => (
         <li key={year} id={`year-${year}`} className={styles.year} tabIndex={-1}>
           <h2>{year}</h2>
           <ul className={styles.events} role="list" aria-label={`Milestones in ${year}`}>
-            {events.map(event => (
-              <li key={event.text} id={event.id}>
-                <a href={event.source}>
-                  <span>
-                    {event.date.length > 4 && <time dateTime={event.date}>{formatHistoryDate(event.date)}</time>}
-                    <span>{event.text}</span>
-                  </span>
+            {events.map(event => {
+              const details = <span>
+                {event.date.length > 4 && <time dateTime={event.date}>{formatHistoryDate(event.date)}</time>}
+                <span>{event.text}</span>
+              </span>;
+              return <li key={event.text} id={event.id}>
+                {event.showSourceLink ? <a href={event.source}>
+                  {details}
                   <ArrowUpRight size={15} aria-hidden="true" />
                   <span className="sr-only"> (source)</span>
-                </a>
-              </li>
-            ))}
+                </a> : <div className={styles.eventText}>{details}</div>}
+              </li>;
+            })}
           </ul>
         </li>
       ))}

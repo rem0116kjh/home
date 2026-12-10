@@ -76,9 +76,9 @@
 .year:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
 .events li + li { border-top: 1px solid #e8eeec; }
 .events li:target { background: var(--tint); box-shadow: -6px 0 var(--tint), -9px 0 var(--accent); }
-.events a { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding-block: 12px; min-height: 44px; font-size: clamp(15px, 1.12vw, 17px); line-height: 1.55; }
-.events li:first-child a { padding-top: 0; }
-.events li:last-child a { padding-bottom: 0; }
+.events a, .eventText { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding-block: 12px; min-height: 44px; font-size: clamp(15px, 1.12vw, 17px); line-height: 1.55; }
+.events li:first-child :is(a, .eventText) { padding-top: 0; }
+.events li:last-child :is(a, .eventText) { padding-bottom: 0; }
 .events svg { flex: none; align-self: flex-start; margin-top: .35em; color: var(--accent); }
 .events time { display: inline-block; margin-right: 9px; color: var(--muted); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .events a:hover { color: var(--accent); }
