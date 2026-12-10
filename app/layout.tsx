@@ -26,9 +26,12 @@ const openingScript = `
     listeners.abort();
   };
 
-  for (const event of ["pointerdown", "keydown", "wheel", "scroll", "pagehide"]) {
+  for (const event of ["pointerdown", "keydown", "wheel", "pagehide"]) {
     window.addEventListener(event, dismiss, options);
   }
+  window.addEventListener("scroll", () => {
+    if (window.scrollY !== 0) dismiss();
+  }, options);
   reducedMotion.addEventListener("change", dismiss, options);
   document.addEventListener("animationend", event => {
     if (event.animationName === "vc-opening-exit") dismiss();

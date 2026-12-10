@@ -17,8 +17,6 @@ body:has(.vc) { margin: 0; background: #fff; }
 .vc-shell { width: 100%; max-width: 1500px; margin-inline: auto; padding-inline: clamp(22px,5.6vw,86px); }
 
 .vc-opening {
-  --mark-width: clamp(34px, 8vw, 60px);
-  --mark-gap: clamp(10px, 3vw, 20px);
   --opening-ease: cubic-bezier(.22, 1, .36, 1);
   --opening-fade: .35s;
   display: none;
@@ -28,31 +26,25 @@ body:has(.vc) { margin: 0; background: #fff; }
   place-items: center;
   background: radial-gradient(ellipse at center, var(--surface) 20%, var(--tint) 100%);
 }
-.vc-opening-lockup { position: relative; }
-.vc-opening-symbol {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  animation: vc-opening-shift .45s var(--opening-ease) .24s both;
+.vc-opening-lockup {
+  /* The transparent gap between the mark and lettering is at 34% of the original image. */
+  --opening-logo-split: 34%;
+  width: min(390px, 84vw);
+  display: grid;
 }
-.vc-opening-symbol img {
-  width: var(--mark-width);
+.vc-opening-lockup img {
+  grid-area: 1 / 1;
+  width: 100%;
   height: auto;
-  animation: vc-opening-mark-in var(--opening-fade) var(--opening-ease) both;
+}
+.vc-opening-symbol {
+  clip-path: inset(0 calc(100% - var(--opening-logo-split)) 0 0);
+  animation: vc-opening-part-in var(--opening-fade) var(--opening-ease) both,
+    vc-opening-shift .45s var(--opening-ease) .24s both;
 }
 .vc-opening-wordmark {
-  padding-inline-start: calc(var(--mark-width) + var(--mark-gap));
-  color: #000;
-  font-size: clamp(34px, 9.1vw, 66px);
-  font-weight: 720;
-  line-height: 1.15;
-  letter-spacing: -.052em;
-  white-space: nowrap;
-}
-.vc-opening-wordmark span {
-  display: inline-block;
-  animation: vc-opening-letter-in var(--opening-fade) var(--opening-ease) calc(.34s + .028s * var(--letter-index)) both;
+  clip-path: inset(0 0 0 var(--opening-logo-split));
+  animation: vc-opening-part-in var(--opening-fade) var(--opening-ease) .48s both;
 }
 @media (prefers-reduced-motion: no-preference) {
   html[data-vc-opening] .vc-opening {
@@ -60,9 +52,9 @@ body:has(.vc) { margin: 0; background: #fff; }
     animation: vc-opening-exit var(--opening-fade) ease-in-out 1.22s both;
   }
 }
-@keyframes vc-opening-mark-in { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: none; } }
-@keyframes vc-opening-shift { from { transform: translateX(calc(50% - var(--mark-width) / 2)); } to { transform: none; } }
-@keyframes vc-opening-letter-in { from { opacity: 0; transform: translateY(.28em); } to { opacity: 1; transform: none; } }
+@keyframes vc-opening-part-in { from { opacity: 0; } to { opacity: 1; } }
+/* The center of the mark is 19.4% across the original logo. */
+@keyframes vc-opening-shift { from { transform: translateX(30.6%); } to { transform: none; } }
 @keyframes vc-opening-exit { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
 
 .vc-skip { position: fixed; top: 6px; left: 12px; z-index: 60; transform: translateY(-160%); padding: 10px 18px; background: var(--accent); color: #fff; border-radius: 6px; }

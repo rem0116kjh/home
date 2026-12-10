@@ -16,7 +16,7 @@ import {
 import { SiteFooter, SiteHeader } from "./site-navigation";
 import { latestNews } from "./company-history/latest-news";
 import { formatHistoryDate } from "./company-history/history-date";
-import visualCampSymbol from "./icon.png";
+import visualCampLogo from "./assets/visualcamp-logo.png";
 import tabletReaderImage from "./assets/visualcamp-ipad-pro-11-reader.webp";
 import gitexPhoto from "./assets/visualcamp-gitex-2022.webp";
 import schoolWordmark from "./assets/read-for-school-wordmark.webp";
@@ -885,12 +885,8 @@ export default function Page() {
     <div id="top" className="vc min-h-screen">
       <div className="vc-opening" aria-hidden="true">
         <div className="vc-opening-lockup">
-          <div className="vc-opening-symbol"><Image src={visualCampSymbol} alt="" loading="eager" unoptimized /></div>
-          <div className="vc-opening-wordmark">
-            {Array.from("visualCamp", (letter, index) => (
-              <span key={index} style={{ "--letter-index": index } as CSSProperties}>{letter}</span>
-            ))}
-          </div>
+          <Image className="vc-opening-symbol" src={visualCampLogo} alt="" loading="eager" unoptimized />
+          <Image className="vc-opening-wordmark" src={visualCampLogo} alt="" loading="eager" unoptimized />
         </div>
       </div>
       <SiteHeader onHomePage />
