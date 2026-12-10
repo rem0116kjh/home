@@ -10,7 +10,7 @@ import {
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import {
-  ArrowDown, ArrowRight, ArrowUpRight, BookOpen, CornerUpLeft, Globe,
+  ArrowDown, ArrowRight, ArrowUpRight, BookOpen, CornerUpLeft,
   NotebookPen, Pause, Play, SkipBack, X,
 } from "lucide-react";
 import { SiteFooter, SiteHeader } from "./site-navigation";
@@ -22,7 +22,6 @@ import gitexPhoto from "./assets/visualcamp-gitex-2022.webp";
 import schoolWordmark from "./assets/read-for-school-wordmark.webp";
 
 type Layer = "path" | "heat" | "story";
-const platforms = ["iOS", "Android", "Web", "Unity", "Windows", "macOS"] as const;
 const companyMilestones = [
   { year: "2014", event: "VisualCamp is founded and begins research into mobile eye tracking." },
   { year: "2020", event: "The company establishes a U.S. corporation." },
@@ -187,35 +186,6 @@ function CompanyProfile() {
             ))}
           </ul>
         </section>
-      </div>
-    </section>
-  );
-}
-
-function PlatformMark({ name }: { name: (typeof platforms)[number] }) {
-  if (name === "Web") return <Globe size={22} strokeWidth={1.55} aria-hidden="true" />;
-  if (name === "Windows") return <i className="vc-windows" aria-hidden="true" />;
-  if (name === "Android") return <i className="vc-android" aria-hidden="true"><i /></i>;
-  if (name === "Unity") return (
-    <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="currentColor">
-      <path d="m12.9288 4.2939 3.7997 2.1929c.1366.077.1415.2905 0 .3675l-4.515 2.6076a.4192.4192 0 0 1-.4246 0L7.274 6.8543c-.139-.0745-.1415-.293 0-.3675l3.7972-2.193V0L1.3758 5.5977V16.793l3.7177-2.1456v-4.3858c-.0025-.1565.1813-.2682.318-.1838l4.5148 2.6076a.4252.4252 0 0 1 .2136.3676v5.2127c.0025.1565-.1813.2682-.3179.1838l-3.7996-2.1929-3.7178 2.1457L12 24l9.6954-5.5977-3.7178-2.1457-3.7996 2.1929c-.1341.082-.3229-.0248-.3179-.1838V13.053c0-.1565.087-.2956.2136-.3676l4.5149-2.6076c.134-.082.3228.0224.3179.1838v4.3858l3.7177 2.1456V5.5977L12.9288 0Z" />
-    </svg>
-  );
-  return null;
-}
-
-function Platforms() {
-  return (
-    <section id="platforms" aria-labelledby="platforms-title" className="vc-platforms">
-      <div className="vc-shell vc-platform-row">
-        <h2 id="platforms-title">SDK platforms</h2>
-        <div className="vc-platform-window">
-          <div className="vc-platform-track">
-            {[0, 1].map(copy => <ul key={copy} className="vc-platform-cycle" aria-hidden={copy === 1 || undefined}>
-              {platforms.map(name => <li key={name}><PlatformMark name={name} /><span>{name}</span></li>)}
-            </ul>)}
-          </div>
-        </div>
       </div>
     </section>
   );
@@ -936,7 +906,6 @@ export default function Page() {
         <CompanyProfile />
         <Story demoOpen={demoOpen} openDemo={openDemo} />
         <EducationSection />
-        <Platforms />
       </main>
       <SiteFooter onHomePage />
       {demoOpen && <ReadingDemoDialog dismiss={() => setDemoOpen(false)} />}
