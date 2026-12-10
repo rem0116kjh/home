@@ -207,16 +207,12 @@ function PlatformMark({ name }: { name: (typeof platforms)[number] }) {
 function Platforms() {
   return (
     <section id="platforms" aria-label="SDK platforms" className="vc-platforms">
-      <div className="vc-shell vc-platform-row">
-        <div className="vc-platform-window">
-          <div className="vc-platform-track">
-            {[0, 1].map(copy => (
-              <ul key={copy} className="vc-platform-cycle" role="list" aria-hidden={copy === 1 || undefined}>
-                {platforms.map(name => <li key={name}><PlatformMark name={name} /><span>{name}</span></li>)}
-              </ul>
-            ))}
-          </div>
-        </div>
+      <div className="vc-platform-track">
+        {[0, 1].map(copy => (
+          <ul key={copy} className="vc-platform-cycle" role="list" aria-hidden={copy === 1 || undefined}>
+            {platforms.map(name => <li key={name}><PlatformMark name={name} /><span>{name}</span></li>)}
+          </ul>
+        ))}
       </div>
     </section>
   );
@@ -933,9 +929,10 @@ export default function Page() {
         <CompanyProfile />
         <Story demoOpen={demoOpen} openDemo={openDemo} />
         <EducationSection />
-        <Platforms />
       </main>
-      <SiteFooter onHomePage />
+      <SiteFooter onHomePage>
+        <Platforms />
+      </SiteFooter>
       {demoOpen && <ReadingDemoDialog dismiss={() => setDemoOpen(false)} />}
     </div>
   );

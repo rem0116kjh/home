@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ArrowUp, ArrowUpRight, Menu, X } from "lucide-react";
 import logo from "./assets/visualcamp-logo.png";
 
@@ -48,9 +48,14 @@ export function SiteHeader({ onHomePage = false }: { onHomePage?: boolean }) {
   </>;
 }
 
-export function SiteFooter({ onHomePage = false }: { onHomePage?: boolean }) {
-  return <footer className="vc-footer"><div className="vc-shell">
-    <Brand onHomePage={onHomePage} />
-    <a href="#top">Back to top <ArrowUp size={15} aria-hidden="true" /></a>
-  </div></footer>;
+export function SiteFooter({ onHomePage = false, children }: { onHomePage?: boolean; children?: ReactNode }) {
+  return (
+    <footer className="vc-footer">
+      <div className="vc-shell">
+        <Brand onHomePage={onHomePage} />
+        {children}
+        <a className="vc-footer-top" href="#top">Back to top <ArrowUp size={15} aria-hidden="true" /></a>
+      </div>
+    </footer>
+  );
 }
