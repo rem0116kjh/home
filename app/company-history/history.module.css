@@ -11,7 +11,7 @@
   padding-block: clamp(32px, 4.8vw, 72px);
 }
 
-.backLink, .photo a {
+.backLink {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -19,7 +19,7 @@
 }
 
 .backLink { min-height: 44px; font-size: 14px; font-weight: 600; }
-.backLink:hover, .photo a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.backLink:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 .archive .title {
   max-width: none;
@@ -37,8 +37,7 @@
 
 .photo { width: min(100%, 500px); justify-self: end; }
 .photo img { display: block; width: 100%; aspect-ratio: 1.62; object-fit: cover; object-position: center 45%; border-radius: 12px; }
-.photo a { min-height: 36px; font-size: 12px; line-height: 1.5; color: var(--muted); }
-.photo svg { flex-shrink: 0; }
+.photo figcaption { min-height: 36px; font-size: 12px; line-height: 1.5; color: var(--muted); }
 
 .directory {
   display: grid;

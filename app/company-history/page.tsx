@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowDownToLine, ArrowLeft, ArrowUpRight } from "lucide-react";
 import boothPhoto from "../assets/visualcamp-mwc-barcelona-2022.webp";
 import { SiteFooter, SiteHeader } from "../site-navigation";
-import { companyHistory, mwcBarcelona } from "./history";
+import { companyHistory } from "./history";
 import ArchiveRecords from "./ArchiveRecords";
 import styles from "./history.module.css";
 
@@ -29,9 +29,7 @@ export default function CompanyHistoryPage() {
             </div>
             <figure className={styles.photo}>
               <Image src={boothPhoto} alt="A visitor tries a tablet at VisualCamp’s eye tracking booth." unoptimized loading="eager" />
-              <figcaption>
-                <a href={mwcBarcelona}>Eye tracking demo at MWC Barcelona, 2022 <ArrowUpRight size={14} aria-hidden="true" /></a>
-              </figcaption>
+              <figcaption>Eye tracking demo at MWC Barcelona, 2022</figcaption>
             </figure>
           </div>
         </div>

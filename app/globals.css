@@ -104,8 +104,7 @@ body:has(.vc) { margin: 0; background: #fff; }
 .vc-company-products a, .vc-history-heading a { min-height: 44px; font-size: 14px; }
 .vc-company-photo { width: min(100%,530px); margin: 0; justify-self: end; }
 .vc-company-photo img { display: block; width: 100%; height: auto; border-radius: 12px; }
-.vc-company-photo figcaption { margin-top: 5px; }
-.vc-company-photo a { min-height: 34px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.vc-company-photo figcaption { min-height: 34px; margin-top: 5px; color: var(--muted); font-size: 12px; font-weight: 500; }
 .vc-company a svg { flex-shrink: 0; }
 .vc-company-history { margin-top: clamp(26px,4.2vw,62px); }
 .vc-history-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 16px; margin-bottom: 12px; }

@@ -157,11 +157,7 @@ function CompanyProfile() {
           </div>
           <figure className="vc-company-photo">
             <Image src={gitexPhoto} alt="A VisualCamp representative holding the award onstage with the presenters." unoptimized />
-            <figcaption>
-              <a href="https://visual.camp/visualcamp-wins-future-innovators-award-at-gitex-2022-dubai/">
-                Future Innovators Award at GITEX 2022, Dubai <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
-            </figcaption>
+            <figcaption>Future Innovators Award at GITEX 2022, Dubai</figcaption>
           </figure>
         </div>
         <div id="milestones" className="vc-company-history">
