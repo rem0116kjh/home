@@ -77,7 +77,7 @@ body:has(.vc) { margin: 0; background: #fff; }
 .vc-icon-button { width: 44px; height: 44px; flex-shrink: 0; border: 1px solid var(--line); border-radius: 50%; }
 .vc-menu-button, .vc-mobile-nav { display: none; }
 
-.vc-hero { position: relative; isolation: isolate; display: grid; min-height: calc(100svh - var(--header-height) - 1px); overflow: clip; background: var(--surface); border-bottom: 1px solid var(--line); }
+.vc-hero { position: relative; isolation: isolate; display: grid; min-height: calc(100svh - var(--header-height) - 1px); overflow: clip; background: var(--surface); }
 .vc-hero-image { position: absolute; z-index: -1; inset-block: 0; right: 0; width: min(74%,1180px); height: 100%; object-fit: cover; object-position: 77% 48%;
   mask-image: linear-gradient(90deg,transparent,#000 40%); }
 .vc-hero-copy { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding-block: clamp(44px,5.5vw,80px); }
@@ -197,7 +197,7 @@ body:has(.vc) { margin: 0; background: #fff; }
 
 .vc-story, .vc-education { background: var(--surface); }
 .vc-story { --story-header: 73px; }
-.vc-technology-intro { border-block: 1px solid var(--line); background: var(--tint); }
+.vc-technology-intro { background: var(--tint); }
 .vc-technology-overview { display: grid; grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr); align-items: center; gap: clamp(24px,4.5vw,72px); padding-block: clamp(32px,4.5vw,68px); }
 .vc-technology-overview h2 { max-width: 14em; font-size: clamp(28px,3.2vw,48px); line-height: 1.12; letter-spacing: -.045em; font-weight: 680; }
 .vc-technology-copy p { max-width: 39em; margin-top: 15px; color: var(--muted); font-size: clamp(15px,1.2vw,18px); line-height: 1.65; }
@@ -340,13 +340,12 @@ body:has(.vc) { margin: 0; background: #fff; }
   .vc-report { grid-template-columns: minmax(0,1.45fr) minmax(0,1fr); }
 }
 .vc-stacked-chapter { padding-block: clamp(46px,7vw,94px); }
-.vc-stacked-chapter + .vc-stacked-chapter { border-top: 1px solid var(--line); }
 .vc-stacked-chapter .vc-story-device { justify-self: end; max-width: 760px; }
 @media (min-width:640px) {
   .vc-story-layout { grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr); column-gap: clamp(24px,4.5vw,72px); }
 }
 
-.vc-education { --tablet-gap: clamp(10px,1.9vw,32px); position: relative; border-top: 1px solid var(--line); }
+.vc-education { --tablet-gap: clamp(10px,1.9vw,32px); position: relative; }
 .vc-education::after { content: ""; display: block; height: clamp(790px,130svh,1450px); }
 .vc-education-stage { position: sticky; top: 0; min-height: 100svh; display: grid; align-content: center;
   padding-block: calc(73px + 2svh) 4svh; }
@@ -427,7 +426,6 @@ body:has(.vc) { margin: 0; background: #fff; }
 }
 .vc-footer { background: var(--surface); }
 .vc-footer > div { display: flex; align-items: center; justify-content: space-between; min-height: 89px; }
-.vc-footer:has(.vc-platforms) { border-top: 1px solid var(--line); }
 .vc-footer > div:has(.vc-platforms) { display: grid; grid-template: "brand platforms top" auto / auto minmax(0,1fr) auto;
   column-gap: clamp(16px,3vw,44px); }
 .vc-footer .vc-brand { grid-area: brand; }
