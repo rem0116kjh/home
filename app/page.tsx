@@ -7,6 +7,8 @@ import {
   motion, useInView, useMotionValue, useMotionValueEvent, useScroll, useTransform,
   type MotionValue,
 } from "framer-motion";
+import Lenis from "lenis";
+import "lenis/dist/lenis.css";
 import {
   ArrowDown, ArrowRight, ArrowUpRight, BookOpen, CornerUpLeft, Globe,
   NotebookPen, Pause, Play, SkipBack, X,
@@ -14,6 +16,7 @@ import {
 import { SiteFooter, SiteHeader } from "./site-navigation";
 import { latestNews } from "./company-history/latest-news";
 import { formatHistoryDate } from "./company-history/history-date";
+import visualCampSymbol from "./icon.png";
 import tabletReaderImage from "./assets/visualcamp-ipad-pro-11-reader.webp";
 import gitexPhoto from "./assets/visualcamp-gitex-2022.webp";
 import schoolWordmark from "./assets/read-for-school-wordmark.webp";
@@ -117,6 +120,7 @@ const chapterModels = {
 const educationTabletModel = "iPad Pro 11-inch (M5)";
 const sceneTransition = { duration: .3, ease: easing };
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+const smoothWheelQuery = "(any-pointer: fine) and (prefers-reduced-motion: no-preference)";
 const stackedStoryQuery = reducedMotionQuery + ", (max-height: 560px), (max-width: 639px) and (max-height: 650px)";
 const serverMediaMatch = () => false;
 function useMediaMatch(query: string) {
@@ -874,12 +878,51 @@ function ReadingDemoDialog({ dismiss }: { dismiss: () => void }) {
 
 export default function Page() {
   const [demoOpen, setDemoOpen] = useState(false);
+  const smoothWheel = useMediaMatch(smoothWheelQuery);
+
+  useEffect(() => {
+    if (!smoothWheel || demoOpen) return;
+
+    const lenis = new Lenis({
+      autoRaf: true,
+      duration: 1.2,
+      easing: progress => Math.min(1, 1.001 - 2 ** (-10 * progress)),
+      smoothWheel: true,
+      syncTouch: false,
+    });
+
+    // End wheel inertia before a link, key, or history action scrolls natively.
+    const cancelInertia = () => {
+      if (lenis.isScrolling === "smooth") lenis.reset();
+    };
+    const listeners = new AbortController();
+    const options = { capture: true, signal: listeners.signal };
+    window.addEventListener("click", cancelInertia, options);
+    window.addEventListener("keydown", cancelInertia, options);
+    window.addEventListener("popstate", cancelInertia, options);
+
+    return () => {
+      listeners.abort();
+      lenis.destroy();
+    };
+  }, [demoOpen, smoothWheel]);
+
   const openDemo = (trigger: HTMLButtonElement) => {
     trigger.focus({ preventScroll: true });
     setDemoOpen(true);
   };
   return (
     <div id="top" className="vc min-h-screen">
+      <div className="vc-opening" aria-hidden="true">
+        <div className="vc-opening-lockup">
+          <div className="vc-opening-symbol"><Image src={visualCampSymbol} alt="" loading="eager" unoptimized /></div>
+          <div className="vc-opening-wordmark">
+            {Array.from("visualCamp", (letter, index) => (
+              <span key={index} style={{ "--letter-index": index } as CSSProperties}>{letter}</span>
+            ))}
+          </div>
+        </div>
+      </div>
       <SiteHeader onHomePage />
       <main id="main">
         <section id="intro" className="vc-hero" aria-labelledby="hero-title">

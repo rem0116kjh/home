@@ -2,6 +2,40 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 
+// Set the opening state before the first paint on a direct homepage visit.
+const openingScript = `
+(() => {
+  const homePath = document.currentScript.dataset.homePath;
+  const path = location.pathname.endsWith("/") ? location.pathname.slice(0, -1) : location.pathname;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  if (path !== homePath || location.hash || reducedMotion.matches) return;
+
+  try {
+    const key = "visualcamp:opening-seen";
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+  } catch {
+    return;
+  }
+
+  const root = document.documentElement;
+  const listeners = new AbortController();
+  const options = { capture: true, passive: true, signal: listeners.signal };
+  const dismiss = () => {
+    root.removeAttribute("data-vc-opening");
+    listeners.abort();
+  };
+
+  for (const event of ["pointerdown", "keydown", "wheel", "scroll", "pagehide"]) {
+    window.addEventListener(event, dismiss, options);
+  }
+  reducedMotion.addEventListener("change", dismiss, options);
+  document.addEventListener("animationend", event => {
+    if (event.animationName === "vc-opening-exit") dismiss();
+  }, options);
+  root.setAttribute("data-vc-opening", "");
+})();`;
+
 export const metadata: Metadata = {
   title: "VisualCamp | Eye Tracking Technology",
   description: "Meet VisualCamp, a Seoul-based eye tracking company. Explore its history, mobile eye tracking technology, and reading tools for educators.",
@@ -14,7 +48,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script data-home-path={process.env.GITHUB_PAGES_BASE_PATH ?? ""} dangerouslySetInnerHTML={{ __html: openingScript }} />
+      </head>
       <body>{children}</body>
     </html>
   );
