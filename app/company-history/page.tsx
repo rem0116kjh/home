@@ -45,7 +45,6 @@ export default function CompanyHistoryPage() {
             <p>Some services have no published launch date. As of December 3, VisualCamp offers one-to-one Korean and English reading lessons through <a href="https://www.readsky.kr/">Read SKY <ArrowUpRight size={13} aria-hidden="true" /></a>.</p>
             <div className={styles.references}>
               <a href="./source-review.csv" download>Download the source review <span>(CSV, Korean notes)</span> <ArrowDownToLine size={15} aria-hidden="true" /></a>
-              <a href="https://visual.camp/news-visualcamp/">VisualCamp newsroom <ArrowUpRight size={14} aria-hidden="true" /></a>
             </div>
           </div>
         </div>
