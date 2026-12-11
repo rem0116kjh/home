@@ -685,7 +685,7 @@ function Story({ demoOpen, openDemo }: { demoOpen: boolean; openDemo: (trigger: 
             <p>Our software uses the device’s front camera to estimate where someone looks on the screen. The gaze path follows their eyes from one point to the next. The heatmap highlights the areas they look at longest.</p>
             <button className="vc-secondary" onClick={event => openDemo(event.currentTarget)}><Play size={15} aria-hidden="true" />View gaze demo</button>
           </div>
-          <div id="reading-preview" className="vc-showcase"><Tablet angled><Playback active={!demoOpen} startAt={returnPause} /></Tablet></div>
+          <div id="reading-preview" className="vc-showcase"><Tablet angled><Playback active={!demoOpen} startAt={2000 / reading.duration} /></Tablet></div>
         </div>
       </header>
       {stacked ? <div className="vc-shell vc-stacked-story">
