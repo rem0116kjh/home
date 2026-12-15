@@ -472,9 +472,10 @@ body:has(.vc) { margin: 0; background: #fff; }
 .vc-dialog::backdrop { background: #243e3a40; backdrop-filter: blur(6px); }
 .vc-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: var(--dialog-gutter) var(--dialog-gutter) 0; }
 .vc-dialog-body { display: flow-root; padding: 0 var(--dialog-gutter) var(--dialog-gutter); }
-.vc-dialog[open][data-report] { display: flex; flex-direction: column; overflow: hidden; }
-.vc-dialog[data-report] .vc-dialog-header { flex: none; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-.vc-dialog[data-report] .vc-dialog-body { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.vc-dialog[open]:is([data-report],[data-product]) { display: flex; flex-direction: column; overflow: hidden; }
+.vc-dialog:is([data-report],[data-product]) .vc-dialog-header { flex: none; }
+.vc-dialog:is([data-report],[data-product]) .vc-dialog-body { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.vc-dialog[data-report] .vc-dialog-header { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .vc-dialog h2 { align-self: center; font-size: clamp(24px,3vw,36px); line-height: 1.23; font-weight: 700; letter-spacing: -.04em; }
 .vc-dialog-copy { font-size: 14px; margin-block: 16px 23px; }
 .vc-dialog[data-product="readai"] { width: min(456px,calc(100% - 32px)); }
@@ -483,6 +484,12 @@ body:has(.vc) { margin: 0; background: #fff; }
 .vc-dialog video { display: block; width: 100%; max-height: max(170px,calc(100dvh - 310px)); margin-inline: auto; aspect-ratio: 1366/884; border-radius: 10px; background: var(--tint); }
 .vc-dialog[data-product="readai"] video { aspect-ratio: 530/800; width: auto; max-width: 100%; }
 .vc-dialog[data-product] .vc-text-link { margin-top: 10px; font-size: 14px; }
+@media (orientation:landscape) and (max-height:480px) {
+  .vc-dialog[data-product] { max-height: calc(100dvh - 16px); }
+  .vc-dialog[data-product] .vc-dialog-header { padding-block: 8px; border-bottom: 1px solid var(--line); }
+  .vc-dialog[data-product] .vc-dialog-body { padding-bottom: 8px; }
+  .vc-dialog[data-product] .vc-dialog-copy { margin-block: 8px; }
+}
 .vc-video-error { padding: 20px; background: var(--tint); border-radius: 10px; color: var(--muted); }
 .vc-video-error a { color: var(--accent); text-decoration: underline; }
 
