@@ -6,7 +6,11 @@ import { useRef, useState, type ReactNode } from "react";
 import { ArrowUp, ArrowUpRight, Menu, X } from "lucide-react";
 import logo from "./assets/visualcamp-logo.png";
 
-const sections = [["회사소개", "#company"], ["기술소개", "#technology"]] as const;
+const sections = [
+  ["Company", "#company"],
+  ["Technology", "#technology"],
+  ["Education", "#education"],
+] as const;
 
 function Brand({ onHomePage }: { onHomePage: boolean }) {
   const image = <Image src={logo} alt="VisualCamp home" unoptimized />;
@@ -15,14 +19,20 @@ function Brand({ onHomePage }: { onHomePage: boolean }) {
     : <Link className="vc-brand" href="/">{image}</Link>;
 }
 
-export function SiteHeader({ onHomePage = false }: { onHomePage?: boolean }) {
+export function SiteHeader({ page }: { page: "home" | "history" | "contact" }) {
+  const onHomePage = page === "home";
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const closeMenu = () => setMenuOpen(false);
-  const links = sections.map(([label, hash]) => onHomePage
-    ? <a key={hash} lang="ko" href={hash} onClick={closeMenu}>{label}</a>
-    : <Link key={hash} lang="ko" href={`/${hash}`} onClick={closeMenu}>{label}</Link>
-  );
+  const links = <>
+    {sections.map(([label, hash]) => onHomePage
+      ? <a key={hash} href={hash} onClick={closeMenu}>{label}</a>
+      : <Link key={hash} href={`/${hash}`} onClick={closeMenu}>{label}</Link>
+    )}
+    <Link href="/contactus/" aria-current={page === "contact" ? "page" : undefined} onClick={closeMenu}>
+      Contact
+    </Link>
+  </>;
 
   return <>
     <a className="vc-skip" href="#main">Skip to content</a>

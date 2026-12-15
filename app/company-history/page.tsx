@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function CompanyHistoryPage() {
   return (
     <div id="top" className={`vc ${styles.archive}`}>
-      <SiteHeader />
+      <SiteHeader page="history" />
       <main id="main">
         <div className={styles.hero}>
           <div className={`vc-shell ${styles.heroLayout}`}>

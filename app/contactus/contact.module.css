@@ -1,0 +1,130 @@
+.page {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+.page main { flex: 1; display: flex; flex-direction: column; }
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  background: var(--tint);
+  overflow: hidden;
+}
+
+.eye {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: min(74%, 1180px);
+  height: 100%;
+  object-fit: cover;
+  object-position: 65% 54%;
+  mask-image: linear-gradient(90deg, transparent, #000 44%);
+}
+
+.intro { padding-block: clamp(42px, 4.4vw, 74px); }
+.intro h1 { max-width: none; margin: 14px 0 16px; word-spacing: .045em; }
+.intro h1 em { display: inline; }
+.description {
+  max-width: min(46%, 41ch);
+  margin-bottom: 24px;
+  font-size: clamp(16px, 1.3vw, 20px);
+  line-height: 1.6;
+  letter-spacing: -.015em;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.offices {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: center;
+  gap: clamp(28px, 5vw, 80px);
+  padding-block: clamp(38px, 4vw, 64px);
+}
+
+.office { display: flex; flex-direction: column; }
+.region { color: var(--accent); font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+.office h2 { margin: 7px 0 15px; font-size: clamp(28px, 2.6vw, 40px); line-height: 1.12; letter-spacing: -.045em; font-weight: 690; }
+.office address { display: flex; flex: 1; flex-direction: column; align-items: flex-start; font-style: normal; }
+.office address p { flex: 1; font-size: clamp(15px, 1.12vw, 17px); line-height: 1.65; color: var(--muted); }
+.mapLink, .method a, .method > span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.mapLink { color: var(--accent); margin-block: 4px 10px; font-size: 14px; gap: 6px; }
+.office svg { flex-shrink: 0; }
+.method {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.method svg { color: var(--accent); }
+.method > span { user-select: text; }
+.copy { position: relative; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -8px; border-radius: 50%; }
+.copy:hover { background: var(--tint); }
+.copy span { position: absolute; right: 0; bottom: 100%; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.copy span:not(:empty) { padding: 6px 10px; background: var(--text); color: white; border-radius: 6px; }
+.office a:hover, .phones a:hover { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 4px; }
+
+.phones { background: var(--tint); }
+.phones > div, .phones dl, .phones dl > div { display: flex; align-items: center; }
+.phones > div { padding-block: 21px; gap: clamp(32px, 6vw, 100px); }
+.phones h2 { font-size: 19px; font-weight: 670; letter-spacing: -.035em; }
+.phones dl { flex: 1; justify-content: space-between; gap: 16px; font-size: 15px; }
+.phones dl > div { gap: 12px; }
+.phones dt { font-size: 13px; color: var(--muted); }
+.phones dd { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+.phones a { display: inline-flex; align-items: center; min-height: 44px; }
+
+@media (max-width: 1040px) {
+  .offices { gap: 28px; }
+  .method a, .method > span { font-size: 14px; gap: 7px; }
+  .phones dl > div { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .phones a { min-height: 28px; }
+}
+
+@media (max-width: 899px) {
+  .offices { grid-template-columns: 1fr; gap: 0; }
+  .office { display: grid; grid-template-columns: 36% minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 24px; }
+  .office + .office { margin-top: 24px; padding-top: 26px; border-top: 1px solid var(--line); }
+  .office address { grid-area: 1 / 2 / 3; }
+  .method { border: 0; padding: 0; justify-content: flex-start; gap: 6px; }
+  .mapLink { margin-block: 0; }
+  .phones > div { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .phones dl { width: 100%; }
+}
+
+@media (max-width: 639px) {
+  .hero { display: flex; flex-direction: column; }
+  .intro { padding-block: 34px 12px; }
+  .intro h1 { font-size: clamp(42px, 12vw, 64px); margin-block: 10px 14px; }
+  .description { max-width: 38ch; font-size: 15px; margin-bottom: 18px; }
+  .eye {
+    position: relative;
+    order: 1;
+    width: 100%;
+    height: clamp(155px, 50vw, 260px);
+    object-position: 70% 59%;
+    mask-image: linear-gradient(transparent, #000 35%);
+  }
+  .offices { padding-block: 32px; }
+  .office { display: block; }
+  .office h2 { margin: 5px 0 12px; }
+  .office + .office { margin-top: 20px; }
+  .phones > div { gap: 8px; padding-block: 24px; }
+  .phones dl { flex-direction: column; gap: 0; }
+  .phones dl > div { flex-direction: row; align-items: center; width: 100%; min-height: 42px; }
+  .phones dt { width: 5em; }
+  .phones a { min-height: 44px; }
+}

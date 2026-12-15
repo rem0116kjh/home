@@ -43,7 +43,7 @@ export default function ArchiveRecords({ years }: { years: HistoryYear[] }) {
       <label className={styles.searchLabel} htmlFor="archive-search">Search the archive</label>
       <div className={styles.searchField}>
         <Search size={16} aria-hidden="true" />
-        <input id="archive-search" type="search" placeholder="Product, partner or year"
+        <input id="archive-search" type="search" placeholder="Topic or year"
           value={query} onChange={event => setQuery(event.target.value)} />
       </div>
       <p className={styles.resultCount} role="status">

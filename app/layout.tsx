@@ -40,6 +40,10 @@ const openingScript = `
 })();`;
 
 export const metadata: Metadata = {
+  // Next includes the configured basePath in the generated image URL.
+  metadataBase: process.env.GITHUB_REPOSITORY_OWNER && process.env.GITHUB_PAGES_BASE_PATH !== undefined
+    ? new URL(`https://${process.env.GITHUB_REPOSITORY_OWNER}.github.io`)
+    : undefined,
   title: "VisualCamp | Eye Tracking Technology",
   description: "Meet VisualCamp, a Seoul-based eye tracking company. Explore its history, mobile eye tracking technology, and reading tools for educators.",
 };
@@ -51,7 +55,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script data-home-path={process.env.GITHUB_PAGES_BASE_PATH ?? ""} dangerouslySetInnerHTML={{ __html: openingScript }} />
       </head>

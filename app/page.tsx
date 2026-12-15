@@ -10,10 +10,11 @@ import {
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import {
-  ArrowDown, ArrowRight, ArrowUpRight, BookOpen, CornerUpLeft, Globe,
+  ArrowDown, ArrowRight, ArrowUpRight, BookOpen, CornerUpLeft, Globe, Mail,
   NotebookPen, Pause, Play, SkipBack, X,
 } from "lucide-react";
 import { SiteFooter, SiteHeader } from "./site-navigation";
+import { hqEmail } from "./contactus/offices";
 import { latestNews } from "./company-history/latest-news";
 import { formatHistoryDate } from "./company-history/history-date";
 import visualCampLogo from "./assets/visualcamp-logo.png";
@@ -37,6 +38,10 @@ const classroomProducts = [
     "key": "readai",
     "short": "ReadAI",
     "homepage": "https://readai.kr/",
+    "video": "https://readai-public-bucket.s3.ap-northeast-2.amazonaws.com/manager-landing/videos/eyetracking.mp4",
+    "videoDescription": "A moving highlight follows the reader’s gaze across a Korean passage.",
+    "more": "https://readai.kr/#director-decision",
+    "moreLabel": "Read academy stories in Korean",
     "edition": "For academies",
     "lesson": "Choose a student’s next book",
     "application": "Tutors review the question a student paused on alongside the answer they found. The RoCAT literacy assessment helps them explain their choice of book and reading exercise to parents.",
@@ -46,6 +51,10 @@ const classroomProducts = [
     "key": "school",
     "short": "READ for School",
     "homepage": "https://www.readfor.school/en",
+    "video": "https://www.readfor.school/feature_3.mp4",
+    "videoDescription": "A teacher previews a Korean reading assignment and the activities that go with it.",
+    "more": "https://www.readfor.school/en/features",
+    "moreLabel": "Explore classroom features",
     "edition": "For schools",
     "lesson": "Plan the next class reading lesson",
     "application": "Teachers compare the phrases students reread with the sentences they chose as the main idea. The class responses help them plan a lesson on telling a main idea from a supporting example.",
@@ -53,6 +62,8 @@ const classroomProducts = [
   }
 ] as const;
 type EducationProduct = (typeof classroomProducts)[number];
+type Demo = "gaze" | EducationProduct;
+type OpenDemo = (trigger: HTMLButtonElement, demo: Demo) => void;
 
 // Adapted from the wheat passage in the READ for School preview.
 const passageTitle = "Wheat Around the World";
@@ -121,7 +132,7 @@ const educationTabletModel = "iPad Pro 11-inch (M5)";
 const sceneTransition = { duration: .3, ease: easing };
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 const smoothWheelQuery = "(any-pointer: fine) and (prefers-reduced-motion: no-preference)";
-const stackedStoryQuery = reducedMotionQuery + ", (max-height: 560px), (max-width: 639px) and (max-height: 650px)";
+const stackedStoryQuery = reducedMotionQuery + ", (max-height: 560px), (max-width: 639px) and (max-height: 650px), (max-aspect-ratio: 2/5)";
 const serverMediaMatch = () => false;
 function useMediaMatch(query: string) {
   const subscribe = useCallback((notify: () => void) => {
@@ -356,8 +367,8 @@ function TrackingScreen({ progress, layer = "path", control, device = chapterMod
     <div className="vc-screen" role="group" aria-label={`${passageTitle}, ${device} gaze sample`}>
       <div className="vc-reader">
         <div className="vc-reader-top">
-          <div><span className="vc-reading-label">Reading passage</span><p className="vc-reading-title">{passageTitle}</p></div>
-          <span className="vc-reading-example">Sample</span>
+          <div><span className="vc-reading-label">{handset ? "Sample passage" : "Reading passage"}</span><p className="vc-reading-title">{passageTitle}</p></div>
+          {!handset && <span className="vc-reading-example">Sample</span>}
         </div>
         <div className="vc-reader-page">
           {!handset && <TraceLegend layer={imageTime === undefined ? layer : "report"} />}
@@ -674,7 +685,16 @@ function ScrollReadingStory() {
   );
 }
 
-function Story({ demoOpen, openDemo }: { demoOpen: boolean; openDemo: (trigger: HTMLButtonElement) => void }) {
+function GazeDemoButton({ openDemo, primary = false }: { openDemo: OpenDemo; primary?: boolean }) {
+  return (
+    <button type="button" className={primary ? "vc-primary" : "vc-secondary"} aria-haspopup="dialog"
+      onClick={event => openDemo(event.currentTarget, "gaze")}>
+      <Play size={15} fill={primary ? "currentColor" : "none"} aria-hidden="true" />View gaze demo
+    </button>
+  );
+}
+
+function Story({ demoOpen, openDemo }: { demoOpen: boolean; openDemo: OpenDemo }) {
   const stacked = useMediaMatch(stackedStoryQuery);
   return (
     <section id="technology" className="vc-story" aria-labelledby="technology-title">
@@ -683,7 +703,10 @@ function Story({ demoOpen, openDemo }: { demoOpen: boolean; openDemo: (trigger: 
           <div className="vc-technology-copy">
             <h2 id="technology-title">Eye Tracking Technology</h2>
             <p>Our software uses the device’s front camera to estimate where someone looks on the screen. The gaze path follows their eyes from one point to the next. The heatmap highlights the areas they look at longest.</p>
-            <button className="vc-secondary" onClick={event => openDemo(event.currentTarget)}><Play size={15} aria-hidden="true" />View gaze demo</button>
+            <div className="vc-actions">
+              <GazeDemoButton openDemo={openDemo} />
+              <a className="vc-text-link" href="https://eyedid.ai/">Explore Eyedid <ArrowUpRight size={16} aria-hidden="true" /></a>
+            </div>
           </div>
           <div id="reading-preview" className="vc-showcase"><Tablet angled><Playback active={!demoOpen} startAt={2000 / reading.duration} /></Tablet></div>
         </div>
@@ -748,7 +771,7 @@ function EducationTablet({ product, reveal }: { product: EducationProduct; revea
   </div>;
 }
 
-function EducationSection() {
+function EducationSection({ openDemo }: { openDemo: OpenDemo }) {
   const section = useRef<HTMLElement>(null);
   const pair = useRef<HTMLDivElement>(null);
   // At this width the shell fits the lesson notes and two tablets at least 20rem wide.
@@ -805,6 +828,15 @@ function EducationSection() {
                 <h4>{product.lesson}</h4>
                 <p className="vc-application">{product.application}</p>
                 <div className="vc-teacher-note"><p>Sample teacher feedback</p><blockquote>“{product.feedback}”</blockquote></div>
+                <div className="vc-actions">
+                  <button type="button" className="vc-secondary" aria-haspopup="dialog" aria-label={`Watch demo for ${product.short}`}
+                    onClick={event => openDemo(event.currentTarget, product)}>
+                    <Play size={14} aria-hidden="true" />Watch demo
+                  </button>
+                  <a className="vc-text-link" href={product.homepage}>
+                    Visit {product.short} <ArrowUpRight size={16} aria-hidden="true" />
+                  </a>
+                </div>
               </div>
               {!paired && renderTablet(product)}
             </motion.article>;
@@ -818,13 +850,31 @@ function EducationSection() {
   </section>;
 }
 
-function ReadingDemoDialog({ dismiss }: { dismiss: () => void }) {
+function ContactSection() {
+  return (
+    <section id="contact" className="vc-contact" aria-labelledby="contact-title">
+      <div className="vc-shell">
+        <div>
+          <h2 id="contact-title">Work with VisualCamp</h2>
+          <p>Ask our team about SDK licensing, school programs, or partnerships.</p>
+        </div>
+        <div className="vc-contact-links">
+          <a className="vc-primary" href={`mailto:${hqEmail}`}>
+            <Mail size={18} aria-hidden="true" />{hqEmail}
+          </a>
+          <Link className="vc-text-link" href="/contactus/">
+            Find an office <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function DemoDialog({ dismiss, title, reporting, product, children }: {
+  dismiss: () => void; title: string; reporting?: boolean; product?: EducationProduct; children: ReactNode;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const position = useMotionValue(0);
-  const [layer, setLayer] = useState<"path" | "heat">("path");
-  const [reportAt, setReportAt] = useState<number | null>(null);
-  const reporting = reportAt !== null;
-  const showLayer = (next: "path" | "heat") => { setReportAt(null); setLayer(next); };
   useEffect(() => {
     const node = dialog.current!;
     const opener = document.activeElement;
@@ -838,9 +888,11 @@ function ReadingDemoDialog({ dismiss }: { dismiss: () => void }) {
     };
   }, []);
   return (
-    <dialog ref={dialog} className="vc-dialog" data-report={reporting || undefined} aria-labelledby="experience-title" onCancel={event => { event.preventDefault(); dismiss(); }}
+    <dialog ref={dialog} className="vc-dialog" data-report={reporting || undefined} data-product={product?.key}
+      aria-labelledby="experience-title" onCancel={event => { event.preventDefault(); dismiss(); }}
       onKeyDown={event => {
-        if (event.key !== "Tab") return;
+        // Leave the browser's native video controls in the tab order.
+        if (product || event.key !== "Tab") return;
         const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("button:enabled, input:enabled, select:enabled"))
           .filter(element => !element.closest("[hidden]"));
         const first = controls[0];
@@ -852,25 +904,52 @@ function ReadingDemoDialog({ dismiss }: { dismiss: () => void }) {
       }}
       onClick={event => { if (event.target === event.currentTarget) dismiss(); }}>
       <header className="vc-dialog-header">
-        <h2 id="experience-title">{reporting ? "Reading report" : "Gaze recording"}</h2>
+        <h2 id="experience-title">{title}</h2>
         <button className="vc-icon-button" aria-label="Close dialog" onClick={dismiss}><X size={20} /></button>
       </header>
-      <div className="vc-dialog-body">
-        <p className="vc-dialog-copy">{reporting ? "Compare the reader’s gaze with their answer to the question." : "Replay a simulated reading session. The solid orange line follows the reader forward. A dashed blue line marks a return to an earlier word."}</p>
-        <div className="vc-mode-bar" role="group" aria-label="Recording view">
-          <button aria-pressed={!reporting && layer === "path"} onClick={() => showLayer("path")}>Gaze path</button>
-          <button aria-pressed={!reporting && layer === "heat"} onClick={() => showLayer("heat")}>Heatmap</button>
-          <button aria-pressed={reporting} onClick={() => setReportAt(position.get())}>Reading report</button>
-        </div>
-        <div className="vc-expanded" hidden={reporting}><Tablet><Playback layer={layer} active={!reporting} position={position} /></Tablet></div>
-        {reportAt !== null && <ReadingReport capturedTime={reportAt} />}
-      </div>
+      <div className="vc-dialog-body">{children}</div>
     </dialog>
   );
 }
 
+function ProductDemoDialog({ product, dismiss }: { product: EducationProduct; dismiss: () => void }) {
+  const [failed, setFailed] = useState(false);
+  const reduced = useReducedMotion();
+  return (
+    <DemoDialog title={product.short} product={product} dismiss={dismiss}>
+      <p className="vc-dialog-copy" id="clip-description">{product.videoDescription}</p>
+      {failed
+        ? <p className="vc-video-error" role="status">The video couldn’t load. <a href={product.homepage}>Visit {product.short}</a></p>
+        : <video src={product.video} aria-label={`${product.short} product demo`} aria-describedby="clip-description"
+            controls playsInline muted autoPlay={!reduced} loop={!reduced} onError={() => setFailed(true)} />}
+      <a className="vc-text-link" href={product.more}>{product.moreLabel} <ArrowUpRight size={16} aria-hidden="true" /></a>
+    </DemoDialog>
+  );
+}
+
+function ReadingDemoDialog({ dismiss }: { dismiss: () => void }) {
+  const position = useMotionValue(0);
+  const [layer, setLayer] = useState<"path" | "heat">("path");
+  const [reportAt, setReportAt] = useState<number | null>(null);
+  const reporting = reportAt !== null;
+  const showLayer = (next: "path" | "heat") => { setReportAt(null); setLayer(next); };
+  return (
+    <DemoDialog title={reporting ? "Reading report" : "Gaze recording"} reporting={reporting} dismiss={dismiss}>
+      <p className="vc-dialog-copy">{reporting ? "Compare the reader’s gaze with their answer to the question." : "Replay a simulated reading session. The solid orange line follows the reader forward. A dashed blue line marks a return to an earlier word."}</p>
+      <div className="vc-mode-bar" role="group" aria-label="Recording view">
+        <button aria-pressed={!reporting && layer === "path"} onClick={() => showLayer("path")}>Gaze path</button>
+        <button aria-pressed={!reporting && layer === "heat"} onClick={() => showLayer("heat")}>Heatmap</button>
+        <button aria-pressed={reporting} onClick={() => setReportAt(position.get())}>Reading report</button>
+      </div>
+      <div className="vc-expanded" hidden={reporting}><Tablet><Playback layer={layer} active={!reporting} position={position} /></Tablet></div>
+      {reportAt !== null && <ReadingReport capturedTime={reportAt} />}
+    </DemoDialog>
+  );
+}
+
 export default function Page() {
-  const [demoOpen, setDemoOpen] = useState(false);
+  const [demo, setDemo] = useState<Demo | null>(null);
+  const demoOpen = demo !== null;
   const smoothWheel = useMediaMatch(smoothWheelQuery);
 
   useEffect(() => {
@@ -900,10 +979,11 @@ export default function Page() {
     };
   }, [demoOpen, smoothWheel]);
 
-  const openDemo = (trigger: HTMLButtonElement) => {
+  const openDemo: OpenDemo = (trigger, next) => {
     trigger.focus({ preventScroll: true });
-    setDemoOpen(true);
+    setDemo(next);
   };
+  const dismissDemo = () => setDemo(null);
   return (
     <div id="top" className="vc min-h-screen">
       <div className="vc-opening" aria-hidden="true">
@@ -912,24 +992,29 @@ export default function Page() {
           <Image className="vc-opening-wordmark" src={visualCampLogo} alt="" loading="eager" unoptimized />
         </div>
       </div>
-      <SiteHeader onHomePage />
+      <SiteHeader page="home" />
       <main id="main">
         <section id="intro" className="vc-hero" aria-labelledby="hero-title">
           <Image className="vc-hero-image" src={tabletReaderImage} alt="A reader using an iPad Pro 11-inch at a desk." loading="eager" fetchPriority="high" unoptimized />
           <div className="vc-shell vc-hero-copy">
             <h1 id="hero-title">Eye tracking for <em>everyday devices.</em></h1>
             <p className="vc-intro">VisualCamp uses the camera on a phone, tablet, or laptop to follow where people look.</p>
-            <a className="vc-hero-jump" href="#company">Meet VisualCamp <ArrowDown size={17} aria-hidden="true" /></a>
+            <div className="vc-actions">
+              <GazeDemoButton openDemo={openDemo} primary />
+              <a className="vc-text-link" href="#company">Meet VisualCamp <ArrowDown size={17} aria-hidden="true" /></a>
+            </div>
           </div>
         </section>
         <CompanyProfile />
         <Story demoOpen={demoOpen} openDemo={openDemo} />
-        <EducationSection />
+        <EducationSection openDemo={openDemo} />
+        <ContactSection />
       </main>
       <SiteFooter onHomePage>
         <Platforms />
       </SiteFooter>
-      {demoOpen && <ReadingDemoDialog dismiss={() => setDemoOpen(false)} />}
+      {demo === "gaze" && <ReadingDemoDialog dismiss={dismissDemo} />}
+      {demo && demo !== "gaze" && <ProductDemoDialog product={demo} dismiss={dismissDemo} />}
     </div>
   );
 }
