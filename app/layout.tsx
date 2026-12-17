@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 
@@ -39,6 +40,8 @@ const openingScript = `
   root.setAttribute("data-vc-opening", "");
 })();`;
 
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+
 export const metadata: Metadata = {
   // Next includes the configured basePath in the generated image URL.
   metadataBase: process.env.GITHUB_REPOSITORY_OWNER && process.env.GITHUB_PAGES_BASE_PATH !== undefined
@@ -55,7 +58,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="en" className={inter.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script data-home-path={process.env.GITHUB_PAGES_BASE_PATH ?? ""} dangerouslySetInnerHTML={{ __html: openingScript }} />
       </head>

@@ -7,9 +7,9 @@ import { ArrowUp, ArrowUpRight, Menu, X } from "lucide-react";
 import logo from "./assets/visualcamp-logo.png";
 
 const sections = [
-  ["Company", "#company"],
   ["Technology", "#technology"],
   ["Education", "#education"],
+  ["Company", "#company"],
 ] as const;
 
 function Brand({ onHomePage }: { onHomePage: boolean }) {

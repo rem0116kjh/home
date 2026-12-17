@@ -45,7 +45,7 @@ const classroomProducts = [
     "edition": "For academies",
     "lesson": "Choose a student’s next book",
     "application": "Tutors review the question a student paused on alongside the answer they found. The RoCAT literacy assessment helps them explain their choice of book and reading exercise to parents.",
-    "feedback": "You found “wheat” in the text. What clues tell you why so many people eat it?"
+    "feedback": "You found “It dances.” in the text. What clues tell you how a dance can show the way?"
   },
   {
     "key": "school",
@@ -58,36 +58,22 @@ const classroomProducts = [
     "edition": "For schools",
     "lesson": "Plan the next class reading lesson",
     "application": "Teachers compare the phrases students reread with the sentences they chose as the main idea. The class responses help them plan a lesson on telling a main idea from a supporting example.",
-    "feedback": "You connected the places wheat can grow with the reason it feeds so many people."
+    "feedback": "You connected how long the bee waggles with how far away the flowers are."
   }
 ] as const;
 type EducationProduct = (typeof classroomProducts)[number];
 type Demo = "gaze" | EducationProduct;
 type OpenDemo = (trigger: HTMLButtonElement, demo: Demo) => void;
 
-// Adapted from the wheat passage in the READ for School preview.
-const passageTitle = "Wheat Around the World";
-const passage = [
-  "What grain do people around the world eat? Wheat. It is one of the three major grains, along with rice and corn.",
-  "Wheat needs little rain to grow.",
-  "Farmers can grow it on land where grasses thrive. That is why people around the world eat foods made from wheat.",
-].map(paragraph => paragraph.split(" "));
-const words = passage.flat();
-const paragraphStarts = passage.map((_, i) => passage.slice(0, i).flat().length);
-
-function createReadingExample() {
-  // Word offsets and dwell times (ms) for the simulated English reading session.
-  type Stop = [offset: number, dwell: number, cue?: "question" | "reread"];
-  const groups: { paragraph: number; stops: Stop[] }[] = [
-    { paragraph: 0, stops: [[0, 340], [1, 450], [3, 390], [4, 580], [6, 320], [7, 1120, "question"], [8, 610], [14, 390], [16, 420], [14, 530], [19, 420], [21, 670]] },
-    { paragraph: 1, stops: [[0, 360], [2, 460], [3, 570], [5, 390]] },
-    { paragraph: 2, stops: [[0, 490], [1, 320], [4, 480], [5, 500]] },
-    { paragraph: 1, stops: [[3, 840, "reread"], [5, 500]] }, // Back from “land” to “rain”.
-    { paragraph: 2, stops: [[0, 460], [2, 550], [5, 400], [7, 330], [8, 680], [9, 340], [11, 420], [12, 470], [15, 350], [17, 550], [20, 710]] },
-  ];
+// Word offsets and dwell times (ms) for a simulated English reading session.
+type Stop = [offset: number, dwell: number, cue?: "question" | "reread"];
+function createReading(title: string, paragraphs: string[], groups: { paragraph: number; stops: Stop[] }[]) {
+  const passage = paragraphs.map(paragraph => paragraph.split(" "));
+  const words = passage.flat();
+  const paragraphStarts = passage.map((_, i) => passage.slice(0, i).flat().length);
   let elapsed = 0;
   let previousWord = -1;
-  const visits = groups.flatMap(group => group.stops.map(([offset, dwell, cue]) => {
+  const timed = groups.flatMap(group => group.stops.map(([offset, dwell, cue]) => {
     const word = paragraphStarts[group.paragraph] + offset;
     const returning = word < previousWord;
     const start = elapsed;
@@ -96,31 +82,71 @@ function createReadingExample() {
     previousWord = word;
     return { word, dwell, returning, start, depart, cue };
   }));
-  const duration = visits[visits.length - 1].depart;
-  return { duration, visits: visits.map(v => ({ ...v, start: v.start / duration, depart: v.depart / duration })) };
+  const duration = timed[timed.length - 1].depart;
+  const visits = timed.map(v => ({ ...v, start: v.start / duration, depart: v.depart / duration }));
+  const questionVisit = visits.find(visit => visit.cue === "question")!;
+  const returnVisitIndex = visits.findIndex(visit => visit.cue === "reread");
+  const returnVisit = visits[returnVisitIndex];
+  return {
+    title, passage, words, paragraphStarts, duration, visits, questionVisit, returnVisitIndex, returnVisit,
+    beforeReturn: visits[returnVisitIndex - 1],
+    visitsByWord: words.map((_, i) => visits.filter(visit => visit.word === i)),
+    readingTimes: visits.flatMap(v => [v.start, v.depart]),
+    questionPause: (questionVisit.start + questionVisit.depart) / 2,
+    returnPause: (returnVisit.start + returnVisit.depart) / 2,
+  };
 }
-const reading = createReadingExample();
-const visitsByWord = words.map((_, i) => reading.visits.filter(visit => visit.word === i));
-const questionVisit = reading.visits.find(visit => visit.cue === "question")!;
-const questionPause = (questionVisit.start + questionVisit.depart) / 2;
-const readingTimes = reading.visits.flatMap(v => [v.start, v.depart]);
-function fixationAt(time: number) {
+type Reading = ReturnType<typeof createReading>;
+function fixationAt(reading: Reading, time: number) {
   const next = reading.visits.findIndex(visit => visit.start > time);
   return next === -1 ? reading.visits.length - 1 : Math.max(0, next - 1);
 }
+// Quoted words drop their trailing punctuation.
+const bare = (word: string) => word.replace(/[^\p{L}]+$/u, "");
+
+// The gaze demo, reading report, and education previews share this session.
+const demoReading = createReading("Why Honeybees Dance", [
+  "How does a honeybee tell its sisters where to find flowers? It dances. Back at the hive, it walks a quick figure eight on the comb.",
+  "The dance points the way.",
+  "The longer the bee waggles, the farther away the flowers are. Other bees follow the steps and fly straight to the food.",
+], [
+  { paragraph: 0, stops: [[0, 320], [3, 460], [4, 350], [6, 520], [7, 300], [9, 380], [10, 1120, "question"], [12, 610], [13, 330], [16, 450], [18, 400], [21, 470], [22, 380], [25, 620]] },
+  { paragraph: 1, stops: [[1, 420], [2, 480], [4, 560]] },
+  { paragraph: 2, stops: [[1, 420], [3, 380], [4, 560]] },
+  { paragraph: 1, stops: [[1, 840, "reread"], [2, 480]] }, // Back from “waggles” to “dance”.
+  { paragraph: 2, stops: [[6, 520], [9, 480], [10, 330], [11, 350], [12, 330], [13, 450], [15, 520], [17, 380], [18, 440], [21, 700]] },
+]);
+const laptopReading = createReading("Why Is the Sea Salty?", [
+  "Why is the sea salty when rivers taste fresh? Rain wears down rocks on land, and rivers carry tiny bits of salt to the sea.",
+  "The sun warms the water.",
+  "Water rises into the air, but the salt stays behind. Over millions of years, the ocean has grown saltier and saltier.",
+], [
+  { paragraph: 0, stops: [[0, 330], [3, 420], [4, 520], [6, 450], [7, 360], [8, 1120, "question"], [9, 520], [10, 380], [12, 450], [14, 420], [16, 360], [17, 400], [19, 330], [21, 560], [24, 600]] },
+  { paragraph: 1, stops: [[1, 380], [2, 520], [4, 470]] },
+  { paragraph: 2, stops: [[0, 460], [1, 520]] },
+  { paragraph: 1, stops: [[2, 840, "reread"], [4, 420]] }, // Back from “rises” to “warms”.
+  { paragraph: 2, stops: [[4, 400], [7, 560], [8, 380], [9, 470], [11, 520], [13, 380], [15, 450], [17, 360], [18, 520], [20, 700]] },
+]);
+const phoneReading = createReading("How Owls Hunt in the Dark", [
+  "How can an owl catch a mouse in the dark? It listens. One ear sits a little higher than the other.",
+  "Sound reaches each ear at a different moment.",
+  "The owl’s brain compares the two and finds the exact spot. Then it swoops down without making a sound.",
+], [
+  { paragraph: 0, stops: [[0, 320], [3, 450], [4, 380], [6, 520], [9, 1120, "question"], [11, 620], [13, 420], [14, 330], [17, 480], [20, 560]] },
+  { paragraph: 1, stops: [[0, 420], [1, 380], [3, 450], [6, 560], [7, 420]] },
+  { paragraph: 2, stops: [[1, 460], [2, 380], [3, 560]] },
+  { paragraph: 1, stops: [[6, 840, "reread"], [7, 480]] }, // Back from “compares” to “different”.
+  { paragraph: 2, stops: [[5, 420], [7, 450], [9, 380], [10, 520], [11, 330], [13, 560], [15, 420], [16, 360], [18, 700]] },
+]);
 const easing = [0.22, 1, 0.36, 1] as const;
 
-const returnVisitIndex = reading.visits.findIndex(visit => visit.cue === "reread");
-const beforeReturn = reading.visits[returnVisitIndex - 1];
-const returnVisit = reading.visits[returnVisitIndex];
-const returnPause = (returnVisit.start + returnVisit.depart) / 2;
 const chapters = [
   { device: "tablet", start: 0, kicker: "Eyedid", lead: "The name or the price,", emphasis: "which comes first?",
     copy: "A design team compares two versions of the same ad. Follow the gaze path to see which detail the viewer noticed first.", snapshot: 1 },
   { device: "laptop", start: .36, kicker: "Reading with a webcam", lead: "Where does", emphasis: "a reader pause?",
-    copy: "The orange line follows a reader through the passage. Each circle marks a pause. Watch the circle grow as the reader lingers at the end of the question.", snapshot: questionPause },
+    copy: "The orange line follows a reader through the passage. Each circle marks a pause. Watch the circle grow as the reader lingers at the end of the question.", snapshot: laptopReading.questionPause },
   { device: "phones", start: .68, kicker: "Mobile reading", lead: "Which word did", emphasis: "the reader revisit?",
-    copy: `The reader gets to “${words[beforeReturn.word]}” and looks back at “${words[returnVisit.word]}”. The dashed blue line connects those two words, even when the text wraps differently on each phone.`, snapshot: returnPause },
+    copy: `The reader gets to “${bare(phoneReading.words[phoneReading.beforeReturn.word])}” and looks back at “${bare(phoneReading.words[phoneReading.returnVisit.word])}”. The dashed blue line connects those two words on both phones.`, snapshot: phoneReading.returnPause },
 ] as const;
 type Chapter = (typeof chapters)[number];
 const chapterModels = {
@@ -227,17 +253,17 @@ function Platforms() {
 
 type WordBox = { left: number; top: number; width: number; height: number };
 
-function elapsedDwell(visit: (typeof reading.visits)[number], time: number) {
+function elapsedDwell(reading: Reading, visit: Reading["visits"][number], time: number) {
   return Math.max(0, Math.min(time, visit.depart) - visit.start) * reading.duration;
 }
 
-function wordWarmth(index: number, time: number) {
-  const dwell = visitsByWord[index].reduce((sum, visit) => sum + elapsedDwell(visit, time), 0);
+function wordWarmth(reading: Reading, index: number, time: number) {
+  const dwell = reading.visitsByWord[index].reduce((sum, visit) => sum + elapsedDwell(reading, visit, time), 0);
   return Math.min(.85, dwell / 1250);
 }
 
-function WordHeat({ index, progress }: { index: number; progress: MotionValue<number> }) {
-  const warmth = useTransform(progress, time => wordWarmth(index, time));
+function WordHeat({ reading, index, progress }: { reading: Reading; index: number; progress: MotionValue<number> }) {
+  const warmth = useTransform(progress, time => wordWarmth(reading, index, time));
   return <motion.i aria-hidden="true" className="vc-phrase-heat" style={{ opacity: warmth }} />;
 }
 
@@ -255,31 +281,32 @@ function ReturnHighlight({ from, to }: { from: WordBox; to: WordBox }) {
   </g>;
 }
 
-function Scanpath({ boxes, progress, current, focusReturn = false }: {
-  boxes: WordBox[]; progress: MotionValue<number>; current: number; focusReturn?: boolean;
+function Scanpath({ reading, boxes, progress, current, focusReturn = false }: {
+  reading: Reading; boxes: WordBox[]; progress: MotionValue<number>; current: number; focusReturn?: boolean;
 }) {
   const points = useMemo(() => reading.visits.map((visit, i) => {
     const box = boxes[visit.word];
     // Small, repeatable offsets keep separate visits to the same word distinguishable after reflow.
+    // Points sit in the leading below the word so the path never strikes through the text.
     return {
       x: box.left + box.width * (.37 + (i % 5) * .065),
-      y: box.top + box.height * (.36 + ((i * 3) % 5) * .075),
-      radius: box.height * .235 * Math.sqrt(visit.dwell / 360),
+      y: box.top + box.height * (.82 + ((i * 3) % 5) * .02),
+      radius: box.height * .17 * Math.sqrt(visit.dwell / 360),
       direction: visit.returning ? "backward" : "forward",
     };
-  }), [boxes]);
+  }), [reading, boxes]);
   const coordinates = useMemo(() => ({
     x: points.flatMap(p => [p.x, p.x]), y: points.flatMap(p => [p.y, p.y]),
   }), [points]);
-  const x = useTransform(progress, readingTimes, coordinates.x);
-  const y = useTransform(progress, readingTimes, coordinates.y);
+  const x = useTransform(progress, reading.readingTimes, coordinates.x);
+  const y = useTransform(progress, reading.readingTimes, coordinates.y);
   const radius = useTransform(progress, time => {
-    const i = fixationAt(time), visit = reading.visits[i];
+    const i = fixationAt(reading, time), visit = reading.visits[i];
     const dwell = Math.min(1, Math.max(0, (time - visit.start) / (visit.depart - visit.start)));
     return points[i].radius * Math.sqrt(.12 + .88 * dwell);
   });
   const ink = useTransform(progress, time => {
-    const i = fixationAt(time), visit = reading.visits[i];
+    const i = fixationAt(reading, time), visit = reading.visits[i];
     const target = time > visit.depart ? reading.visits[i + 1] ?? visit : visit;
     return target.returning ? "var(--vc-backward)" : "var(--vc-forward)";
   });
@@ -288,7 +315,7 @@ function Scanpath({ boxes, progress, current, focusReturn = false }: {
     <>
       <g className="vc-trace-lines">
         {points.slice(1, current + 1).map((point, i) => (
-          <line key={i} data-direction={point.direction} data-highlighted-return={i + 1 === returnVisitIndex || undefined}
+          <line key={i} data-direction={point.direction} data-highlighted-return={i + 1 === reading.returnVisitIndex || undefined}
             x1={points[i].x} y1={points[i].y} x2={point.x} y2={point.y} />
         ))}
         {next && <motion.line className="vc-travel" data-direction={next.direction}
@@ -296,13 +323,13 @@ function Scanpath({ boxes, progress, current, focusReturn = false }: {
       </g>
       <g className="vc-fixations">
         {points.slice(0, current).map((point, i) => (
-          <circle key={i} data-fixation={i} data-direction={point.direction} data-highlighted-return={i === returnVisitIndex || undefined}
+          <circle key={i} data-fixation={i} data-direction={point.direction} data-highlighted-return={i === reading.returnVisitIndex || undefined}
             cx={point.x} cy={point.y} r={point.radius} />
         ))}
         <motion.circle data-fixation={current} data-direction={head.direction} cx={head.x} cy={head.y} r={radius} />
       </g>
       <motion.circle className="vc-trace-head" cx={x} cy={y} r={Math.max(2, boxes[0].height * .095)} style={{ fill: ink }} />
-      {focusReturn && <ReturnHighlight from={boxes[beforeReturn.word]} to={boxes[returnVisit.word]} />}
+      {focusReturn && <ReturnHighlight from={boxes[reading.beforeReturn.word]} to={boxes[reading.returnVisit.word]} />}
     </>
   );
 }
@@ -318,8 +345,8 @@ function TraceLegend({ layer = "path" }: { layer?: Layer | "report" }) {
   </div>;
 }
 
-function TrackingScreen({ progress, layer = "path", control, device = chapterModels.tablet, handset = false, followWord = handset, imageTime, focusReturn = false }: {
-  progress: MotionValue<number>; layer?: Layer; control?: ReactNode; device?: string; handset?: boolean; followWord?: boolean; imageTime?: number;
+function TrackingScreen({ reading, progress, layer = "path", control, device = chapterModels.tablet, handset = false, followWord = handset, imageTime, focusReturn = false }: {
+  reading: Reading; progress: MotionValue<number>; layer?: Layer; control?: ReactNode; device?: string; handset?: boolean; followWord?: boolean; imageTime?: number;
   focusReturn?: boolean;
 }) {
   const textBlock = useRef<HTMLDivElement>(null);
@@ -351,11 +378,11 @@ function TrackingScreen({ progress, layer = "path", control, device = chapterMod
       document.fonts.removeEventListener("loadingdone", measure);
     };
   }, []);
-  const step = useTransform(progress, fixationAt);
+  const step = useTransform(progress, time => fixationAt(reading, time));
   const [current, setCurrent] = useState(() => step.get());
   useMotionValueEvent(step, "change", setCurrent);
   const currentWord = reading.visits[current].word;
-  const measured = boxes.length === words.length;
+  const measured = boxes.length === reading.words.length;
   const imageReady = imageTime !== undefined && measured;
   useEffect(() => {
     const viewport = readingWindow.current;
@@ -364,39 +391,39 @@ function TrackingScreen({ progress, layer = "path", control, device = chapterMod
     viewport.scrollTop = Math.max(0, word.top + (word.height - viewport.clientHeight) / 2);
   }, [boxes, currentWord, followWord]);
   return (
-    <div className="vc-screen" role="group" aria-label={`${passageTitle}, ${device} gaze sample`}>
+    <div className="vc-screen" role="group" aria-label={`${reading.title}, ${device} gaze sample`}>
       <div className="vc-reader">
         <div className="vc-reader-top">
-          <div><span className="vc-reading-label">{handset ? "Sample passage" : "Reading passage"}</span><p className="vc-reading-title">{passageTitle}</p></div>
+          <div><span className="vc-reading-label">{handset ? "Sample passage" : "Reading passage"}</span><p className="vc-reading-title">{reading.title}</p></div>
           {!handset && <span className="vc-reading-example">Sample</span>}
         </div>
         <div className="vc-reader-page">
           {!handset && <TraceLegend layer={imageTime === undefined ? layer : "report"} />}
           <div className="vc-reading-window" ref={readingWindow}><div className="vc-reading-text" ref={textBlock}
             data-image-ready={imageReady || undefined} data-return-focus={focusReturn || undefined}>
-            {passage.map((line, paragraph) => <p key={paragraph}>
+            {reading.passage.map((line, paragraph) => <p key={paragraph}>
               {line.map((text, i) => {
-                const word = paragraphStarts[paragraph] + i;
+                const word = reading.paragraphStarts[paragraph] + i;
                 return (
                   <Fragment key={word}>
                     <span className="vc-phrase" data-word={word} data-current={(!focusReturn && word === currentWord) || undefined}
-                      data-return-destination={(focusReturn && word === returnVisit.word) || undefined}>
-                      {imageTime === undefined && layer !== "path" && <WordHeat index={word} progress={progress} />}
+                      data-return-destination={(focusReturn && word === reading.returnVisit.word) || undefined}>
+                      {imageTime === undefined && layer !== "path" && <WordHeat reading={reading} index={word} progress={progress} />}
                       {text}
                     </span>{i < line.length - 1 ? " " : ""}
                   </Fragment>
                 );
               })}
             </p>)}
-            {imageReady && <svg className="vc-record-image" role="img" aria-label={`Reading heatmap and gaze path for ${passageTitle}`}>
+            {imageReady && <svg className="vc-record-image" role="img" aria-label={`Reading heatmap and gaze path for ${reading.title}`}>
               <defs><radialGradient id="vc-report-warmth"><stop stopColor="#e98c3c" /><stop offset=".62" stopColor="#ffc483" /><stop offset="1" stopColor="#ffc483" stopOpacity="0" /></radialGradient></defs>
               {boxes.map((box, i) => <ellipse key={i} data-heat-word={i} cx={box.left + box.width / 2} cy={box.top + box.height / 2}
-                rx={box.width * .55} ry={box.height * .43} fill="url(#vc-report-warmth)" opacity={wordWarmth(i, imageTime) * .7} />)}
-              <Scanpath boxes={boxes} progress={progress} current={current} />
-              {boxes.map((box, i) => <text key={i} x={box.left} y={box.top + box.height / 2} dominantBaseline="central">{words[i]}</text>)}
+                rx={box.width * .55} ry={box.height * .43} fill="url(#vc-report-warmth)" opacity={wordWarmth(reading, i, imageTime) * .7} />)}
+              <Scanpath reading={reading} boxes={boxes} progress={progress} current={current} />
+              {boxes.map((box, i) => <text key={i} x={box.left} y={box.top + box.height / 2} dominantBaseline="central">{reading.words[i]}</text>)}
             </svg>}
             {imageTime === undefined && layer !== "heat" && measured && <svg className="vc-scanpath" aria-hidden="true" focusable="false">
-              <Scanpath boxes={boxes} progress={progress} current={current} focusReturn={focusReturn} />
+              <Scanpath reading={reading} boxes={boxes} progress={progress} current={current} focusReturn={focusReturn} />
             </svg>}
           </div></div>
         </div>
@@ -447,7 +474,7 @@ function Playback({ layer = "path", active = true, startAt = 0, position }: {
     let previous: number | undefined;
     const tick = (time: number) => {
       if (previous !== undefined) {
-        const next = Math.min(1, progress.get() + Math.min(time - previous, 80) / reading.duration);
+        const next = Math.min(1, progress.get() + Math.min(time - previous, 80) / demoReading.duration);
         progress.set(next);
         if (next === 1) { setOverride(false); return; }
       }
@@ -459,7 +486,7 @@ function Playback({ layer = "path", active = true, startAt = 0, position }: {
   }, [visible, active, playing, progress]);
   return (
     <div className="vc-playback-frame" ref={frame}>
-      <TrackingScreen progress={progress} layer={layer} followWord focusReturn={finished && layer === "path"} control={
+      <TrackingScreen reading={demoReading} progress={progress} layer={layer} followWord focusReturn={finished && layer === "path"} control={
         <PlaybackControls progress={progress} playing={playing}
           seek={time => { setOverride(false); progress.set(time); }}
           toggle={() => { if (!playing && progress.get() >= 1) progress.set(0); setOverride(!playing); }} />
@@ -483,7 +510,7 @@ function Laptop({ progress }: { progress: MotionValue<number> }) {
   return <div className="vc-laptop" role="group" aria-label={`${chapterModels.laptop} preview`}>
     <div className="vc-laptop-lid">
       <i className="vc-camera" aria-hidden="true" />
-      <TrackingScreen progress={progress} device={chapterModels.laptop} layer="story" followWord />
+      <TrackingScreen reading={laptopReading} progress={progress} device={chapterModels.laptop} layer="story" followWord />
     </div>
     <div className="vc-laptop-base" aria-hidden="true">
       <div className="vc-laptop-deck">
@@ -541,7 +568,7 @@ function PhonePair({ progress, leftTravel, rightTravel }: {
         style={{ x: i === 0 ? leftTravel : rightTravel }}>
         <div className="vc-phone-frame">
           <i className="vc-phone-camera" aria-hidden="true" />
-          <TrackingScreen device={name} progress={progress} handset />
+          <TrackingScreen reading={phoneReading} device={name} progress={progress} handset />
         </div>
       </motion.div>
     ))}
@@ -557,19 +584,20 @@ function Reveal({ children, className = "" }: { children: ReactNode; className?:
 
 function ReportImage({ time }: { time: number }) {
   const frozen = useMotionValue(time);
-  return <TrackingScreen progress={frozen} imageTime={time} device="reading report" />;
+  return <TrackingScreen reading={demoReading} progress={frozen} imageTime={time} device="reading report" />;
 }
 
 function ReadingReport({ capturedTime }: { capturedTime: number }) {
   const [scope, setScope] = useState<"full" | "played">("full");
   const time = scope === "full" ? 1 : capturedTime;
-  const visits = reading.visits.slice(0, fixationAt(time) + 1);
-  const longest = visits.reduce((a, b) => elapsedDwell(a, time) >= elapsedDwell(b, time) ? a : b);
-  const dwell = elapsedDwell(longest, time);
+  const { words, title } = demoReading;
+  const visits = demoReading.visits.slice(0, fixationAt(demoReading, time) + 1);
+  const longest = visits.reduce((a, b) => elapsedDwell(demoReading, a, time) >= elapsedDwell(demoReading, b, time) ? a : b);
+  const dwell = elapsedDwell(demoReading, longest, time);
   const returnIndex = visits.reduce((last, visit, i) => visit.returning ? i : last, -1);
   const returns = visits.filter(visit => visit.returning).length;
   return (
-    <div className="vc-report" role="group" aria-label={`Reading report for ${passageTitle}`}>
+    <div className="vc-report" role="group" aria-label={`Reading report for ${title}`}>
       <figure className="vc-report-figure">
         <figcaption>
           <span>Gaze path and heatmap</span>
@@ -583,18 +611,18 @@ function ReadingReport({ capturedTime }: { capturedTime: number }) {
       <div className="vc-report-notes">
         <section>
           <h3>Longest pause</h3>
-          <p>{dwell < 10 ? <>Reading starts at “{words[0]}”.</> : <>The reader paused longest on <strong>“{words[longest.word]}”</strong> for {(dwell / 1000).toLocaleString("en-US", { maximumFractionDigits: 2 })} s.</>}</p>
+          <p>{dwell < 10 ? <>Reading starts at “{bare(words[0])}”.</> : <>The reader paused longest on <strong>“{bare(words[longest.word])}”</strong> for {(dwell / 1000).toLocaleString("en-US", { maximumFractionDigits: 2 })} s.</>}</p>
         </section>
         <section>
           <h3><CornerUpLeft size={15} aria-hidden="true" />Rereading</h3>
           <p>{returnIndex < 0 ? "So far, the reader has moved forward through the passage." :
-            <>The reader looked back {returns === 1 ? "once" : `${returns} times`}. The latest return was from <strong>“{words[visits[returnIndex - 1].word]}”</strong> to <strong>“{words[visits[returnIndex].word]}”</strong>.</>}</p>
+            <>The reader looked back {returns === 1 ? "once" : `${returns} times`}. The latest return was from <strong>“{bare(words[visits[returnIndex - 1].word])}”</strong> to <strong>“{bare(words[visits[returnIndex].word])}”</strong>.</>}</p>
         </section>
         <section>
           <h3>Reading comprehension</h3>
-          <p className="vc-report-question">What kind of land can wheat grow on?</p>
-          <blockquote><span>Sample student answer</span>“It can grow on land where grasses thrive.”</blockquote>
-          <p>The student used a detail from the passage to describe where wheat grows.</p>
+          <p className="vc-report-question">How does a bee show that the flowers are far away?</p>
+          <blockquote><span>Sample student answer</span>“It waggles for longer.”</blockquote>
+          <p>The student used a detail from the passage to explain how the dance shows distance.</p>
         </section>
       </div>
     </div>
@@ -604,7 +632,6 @@ function ReadingReport({ capturedTime }: { capturedTime: number }) {
 function ChapterCopy({ chapter }: { chapter: Chapter }) {
   return <>
     <p className="vc-kicker">{chapter.kicker}</p>
-    <p className="vc-device-model">{chapterModels[chapter.device]}</p>
     <h3><span>{chapter.lead}</span> <em>{chapter.emphasis}</em></h3>
     <p className="vc-story-copy">{chapter.copy}</p>
     {chapter.device === "tablet" && <p className="vc-sdk-note">Developers can add eye tracking to apps and websites with the Eyedid SDK.</p>}
@@ -643,14 +670,16 @@ function ScrollReadingStory() {
   const laptopScale = useTransform(scrollYProgress, [.33, .44, .635, .715], [.90, 1, 1, .91]);
   const laptopTilt = useTransform(scrollYProgress, [.33, .44], [6, 0]);
   // Hold on the question long enough to see the fixation in either scroll direction.
-  const readingProgress = useTransform(scrollYProgress, [.36, .46, .53, .64], [0, questionPause, questionPause, beforeReturn.start]);
+  const readingProgress = useTransform(scrollYProgress, [.36, .46, .53, .64],
+    [0, laptopReading.questionPause, laptopReading.questionPause, laptopReading.beforeReturn.start]);
   const phonesOpacity = useTransform(scrollYProgress, [0, .645, .715, 1], [0, 0, 1, 1]);
   const leftTravel = useTransform(scrollYProgress, [.645, .755], ["-45%", "0%"]);
   const rightTravel = useTransform(scrollYProgress, [.645, .755], ["45%", "0%"]);
   // Both handsets replay the same visits, measured against their own word wrapping.
   const phoneProgress = useTransform(scrollYProgress,
     [.645, .725, .78, .81, .855, .89, .98],
-    [0, questionPause, beforeReturn.start, beforeReturn.start, returnPause, returnPause, 1]);
+    [0, phoneReading.questionPause, phoneReading.beforeReturn.start, phoneReading.beforeReturn.start,
+      phoneReading.returnPause, phoneReading.returnPause, 1]);
 
   return (
     <div ref={track} className="vc-scroll-track">
@@ -708,7 +737,7 @@ function Story({ demoOpen, openDemo }: { demoOpen: boolean; openDemo: OpenDemo }
               <a className="vc-text-link" href="https://eyedid.ai/">Explore Eyedid <ArrowUpRight size={16} aria-hidden="true" /></a>
             </div>
           </div>
-          <div id="reading-preview" className="vc-showcase"><Tablet angled><Playback active={!demoOpen} startAt={2000 / reading.duration} /></Tablet></div>
+          <div id="reading-preview" className="vc-showcase"><Tablet angled><Playback active={!demoOpen} startAt={2000 / demoReading.duration} /></Tablet></div>
         </div>
       </header>
       {stacked ? <div className="vc-shell vc-stacked-story">
@@ -720,15 +749,16 @@ function Story({ demoOpen, openDemo }: { demoOpen: boolean; openDemo: OpenDemo }
 
 function EducationPassage({ academy }: { academy: boolean }) {
   // Both excerpts use the same words and recorded fixations as the reading preview.
+  const { words, paragraphStarts, questionVisit, returnVisit, beforeReturn } = demoReading;
   const start = academy ? 0 : paragraphStarts[1];
-  const end = academy ? words.indexOf("Wheat.") + 1 : words.indexOf("thrive.") + 1;
+  const end = academy ? words.indexOf("dances.") + 1 : words.indexOf("are.") + 1;
   const markedWord = academy ? questionVisit.word : returnVisit.word;
   return <figure className="vc-edu-passage">
-    <figcaption>{passageTitle}</figcaption>
+    <figcaption>{demoReading.title}</figcaption>
     <p>{words.slice(start, end).map((word, i) => <Fragment key={start + i}>
       {i > 0 && " "}{start + i === markedWord ? <mark>{word}</mark> : word}
     </Fragment>)}</p>
-    <small>{academy ? "The reader paused on the highlighted word." : `The reader returned here after “${words[beforeReturn.word]}”.`}</small>
+    <small>{academy ? "The reader paused on the highlighted word." : `The reader returned here after “${bare(words[beforeReturn.word])}”.`}</small>
   </figure>;
 }
 
@@ -753,7 +783,7 @@ function EducationTablet({ product, reveal }: { product: EducationProduct; revea
             <EducationPassage academy={academy} />
             <div className="vc-edu-response">
               <p>{academy ? "Student A’s answer" : "Student A’s summary"}</p>
-              <blockquote>{academy ? "“People around the world eat wheat.”" : "“Wheat feeds many people because it grows in many places.”"}</blockquote>
+              <blockquote>{academy ? "“Honeybees dance to tell other bees where flowers are.”" : "“The dance shows other bees which way to go and how far to fly.”"}</blockquote>
             </div>
             <div className="vc-edu-assignment">
               {academy ? <BookOpen aria-hidden="true" /> : <NotebookPen aria-hidden="true" />}
@@ -1001,13 +1031,13 @@ export default function Page() {
             <p className="vc-intro">VisualCamp uses the camera on a phone, tablet, or laptop to follow where people look.</p>
             <div className="vc-actions">
               <GazeDemoButton openDemo={openDemo} primary />
-              <a className="vc-text-link" href="#company">Meet VisualCamp <ArrowDown size={17} aria-hidden="true" /></a>
+              <a className="vc-text-link" href="#technology">See how it works <ArrowDown size={17} aria-hidden="true" /></a>
             </div>
           </div>
         </section>
-        <CompanyProfile />
         <Story demoOpen={demoOpen} openDemo={openDemo} />
         <EducationSection openDemo={openDemo} />
+        <CompanyProfile />
         <ContactSection />
       </main>
       <SiteFooter onHomePage>
