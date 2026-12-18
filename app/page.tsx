@@ -11,9 +11,10 @@ import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import {
   ArrowDown, ArrowRight, ArrowUpRight, BookOpen, CornerUpLeft, Globe, Mail,
-  NotebookPen, Pause, Play, SkipBack, X,
+  CameraOff, NotebookPen, Pause, Play, SkipBack, X,
 } from "lucide-react";
 import { SiteFooter, SiteHeader } from "./site-navigation";
+import { classroomProducts, type EducationProduct } from "./products";
 import { hqEmail } from "./contactus/offices";
 import { latestNews } from "./company-history/latest-news";
 import { formatHistoryDate } from "./company-history/history-date";
@@ -33,35 +34,6 @@ const companyMilestones = [
   { year: "2026", event: "VisualCamp launches ReadClass for English reading and Cheonjimun for the reading section of Korea’s college entrance exam." },
 ] as const;
 
-const classroomProducts = [
-  {
-    "key": "readai",
-    "short": "ReadAI",
-    "homepage": "https://readai.kr/",
-    "video": "https://readai-public-bucket.s3.ap-northeast-2.amazonaws.com/manager-landing/videos/eyetracking.mp4",
-    "videoDescription": "A moving highlight follows the reader’s gaze across a Korean passage.",
-    "more": "https://readai.kr/#director-decision",
-    "moreLabel": "Read academy stories in Korean",
-    "edition": "For academies",
-    "lesson": "Choose a student’s next book",
-    "application": "Tutors review the question a student paused on alongside the answer they found. The RoCAT literacy assessment helps them explain their choice of book and reading exercise to parents.",
-    "feedback": "You found “It dances.” in the text. What clues tell you how a dance can show the way?"
-  },
-  {
-    "key": "school",
-    "short": "READ for School",
-    "homepage": "https://www.readfor.school/en",
-    "video": "https://www.readfor.school/feature_3.mp4",
-    "videoDescription": "A teacher previews a Korean reading assignment and the activities that go with it.",
-    "more": "https://www.readfor.school/en/features",
-    "moreLabel": "Explore classroom features",
-    "edition": "For schools",
-    "lesson": "Plan the next class reading lesson",
-    "application": "Teachers compare the phrases students reread with the sentences they chose as the main idea. The class responses help them plan a lesson on telling a main idea from a supporting example.",
-    "feedback": "You connected how long the bee waggles with how far away the flowers are."
-  }
-] as const;
-type EducationProduct = (typeof classroomProducts)[number];
 type Demo = "gaze" | EducationProduct;
 type OpenDemo = (trigger: HTMLButtonElement, demo: Demo) => void;
 
@@ -141,11 +113,11 @@ const phoneReading = createReading("How Owls Hunt in the Dark", [
 const easing = [0.22, 1, 0.36, 1] as const;
 
 const chapters = [
-  { device: "tablet", start: 0, kicker: "Eyedid", lead: "The name or the price,", emphasis: "which comes first?",
+  { device: "tablet", start: 0, jump: .28, label: "Ad comparison", kicker: "Eyedid", lead: "The name or the price,", emphasis: "which comes first?",
     copy: "A design team compares two versions of the same ad. Follow the gaze path to see which detail the viewer noticed first.", snapshot: 1 },
-  { device: "laptop", start: .36, kicker: "Reading with a webcam", lead: "Where does", emphasis: "a reader pause?",
+  { device: "laptop", start: .36, jump: .50, label: "Pauses", kicker: "Reading with a webcam", lead: "Where does", emphasis: "a reader pause?",
     copy: "The orange line follows a reader through the passage. Each circle marks a pause. Watch the circle grow as the reader lingers at the end of the question.", snapshot: laptopReading.questionPause },
-  { device: "phones", start: .68, kicker: "Mobile reading", lead: "Which word did", emphasis: "the reader revisit?",
+  { device: "phones", start: .68, jump: .87, label: "Rereading", kicker: "Mobile reading", lead: "Which word did", emphasis: "the reader revisit?",
     copy: `The reader gets to “${bare(phoneReading.words[phoneReading.beforeReturn.word])}” and looks back at “${bare(phoneReading.words[phoneReading.returnVisit.word])}”. The dashed blue line connects those two words on both phones.`, snapshot: phoneReading.returnPause },
 ] as const;
 type Chapter = (typeof chapters)[number];
@@ -155,6 +127,7 @@ const chapterModels = {
   phones: "iPhone 18 Pro Max · Galaxy S26 Ultra",
 } as const;
 const educationTabletModel = "iPad Pro 11-inch (M5)";
+const educationStops = { readai: .32, school: .76 };
 const sceneTransition = { duration: .3, ease: easing };
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 const smoothWheelQuery = "(any-pointer: fine) and (prefers-reduced-motion: no-preference)";
@@ -238,15 +211,22 @@ function PlatformMark({ name }: { name: (typeof platforms)[number] }) {
 }
 
 function Platforms() {
+  const [paused, setPaused] = useState(false);
   return (
     <section id="platforms" aria-label="SDK platforms" className="vc-platforms">
-      <div className="vc-platform-track">
-        {[0, 1].map(copy => (
-          <ul key={copy} className="vc-platform-cycle" role="list" aria-hidden={copy === 1 || undefined}>
-            {platforms.map(name => <li key={name}><PlatformMark name={name} /><span>{name}</span></li>)}
-          </ul>
-        ))}
+      <div className="vc-platform-window">
+        <div className="vc-platform-track" data-paused={paused}>
+          {[0, 1].map(copy => (
+            <ul key={copy} className="vc-platform-cycle" role="list" aria-hidden={copy === 1 || undefined}>
+              {platforms.map(name => <li key={name}><PlatformMark name={name} /><span>{name}</span></li>)}
+            </ul>
+          ))}
+        </div>
       </div>
+      <button type="button" className="vc-platform-toggle vc-icon-button"
+        aria-label={paused ? "Resume platform animation" : "Pause platform animation"} onClick={() => setPaused(value => !value)}>
+        {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
+      </button>
     </section>
   );
 }
@@ -433,12 +413,19 @@ function TrackingScreen({ reading, progress, layer = "path", control, device = c
   );
 }
 
+function playbackTime(ms: number) {
+  const seconds = Math.floor(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 function PlaybackControls({ progress, playing, toggle, seek }: {
   progress: MotionValue<number>; playing: boolean; toggle: () => void; seek: (time: number) => void;
 }) {
   const percent = useTransform(progress, p => p >= 1 ? 100 : Math.min(99, Math.round(p * 100)));
   const [position, setPosition] = useState(() => percent.get());
   useMotionValueEvent(percent, "change", setPosition);
+  const elapsed = playbackTime(demoReading.duration * position / 100);
+  const total = playbackTime(demoReading.duration);
   return (
     <div className="vc-player" role="group" aria-label="Gaze playback">
       <div className="vc-player-buttons">
@@ -448,9 +435,10 @@ function PlaybackControls({ progress, playing, toggle, seek }: {
         </button>
       </div>
       <input className="vc-scrubber" type="range" min={0} max={100} step={1} value={position}
-        aria-label="Playback position" aria-valuetext={`${position}%`}
+        aria-label="Playback position" aria-valuetext={`${elapsed} of ${total}`}
         style={{ "--played": `${position}%` } as CSSProperties}
         onChange={event => { const value = event.currentTarget.valueAsNumber; setPosition(value); seek(value / 100); }} />
+      <span className="vc-playback-time" aria-hidden="true">{elapsed}<span> / {total}</span></span>
     </div>
   );
 }
@@ -587,7 +575,7 @@ function ReportImage({ time }: { time: number }) {
   return <TrackingScreen reading={demoReading} progress={frozen} imageTime={time} device="reading report" />;
 }
 
-function ReadingReport({ capturedTime }: { capturedTime: number }) {
+function ReadingReport({ capturedTime, dismiss }: { capturedTime: number; dismiss: () => void }) {
   const [scope, setScope] = useState<"full" | "played">("full");
   const time = scope === "full" ? 1 : capturedTime;
   const { words, title } = demoReading;
@@ -623,6 +611,11 @@ function ReadingReport({ capturedTime }: { capturedTime: number }) {
           <p className="vc-report-question">How does a bee show that the flowers are far away?</p>
           <blockquote><span>Sample student answer</span>“It waggles for longer.”</blockquote>
           <p>The student used a detail from the passage to explain how the dance shows distance.</p>
+          <a className="vc-text-link vc-report-action" href="#education" onClick={event => {
+            if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) dismiss();
+          }}>
+            Explore education products <ArrowDown size={15} aria-hidden="true" />
+          </a>
         </section>
       </div>
     </div>
@@ -638,19 +631,48 @@ function ChapterCopy({ chapter }: { chapter: Chapter }) {
   </>;
 }
 
-function StackedChapter({ chapter }: { chapter: Chapter }) {
+// Keep links from the stacked layout usable on screens with a sticky presentation.
+// The scroll track starts at the viewport top and ends when its bottom reaches the viewport bottom.
+function ScrollTarget({ id, progress }: { id: string; progress: number }) {
+  return <span id={id} aria-hidden="true" className="vc-scroll-target"
+    style={{ top: `calc((100% - 100dvh) * ${progress})` }} />;
+}
+
+function goToTarget(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
+}
+
+function ChapterSteps({ current, stacked = false }: { current: number; stacked?: boolean }) {
+  return (
+    <nav className="vc-chapter-steps" aria-label="Eye tracking examples">
+      {chapters.map((chapter, index) => {
+        const selected = index === current ? "step" : undefined;
+        const label = <><span>0{index + 1}</span> <span>{chapter.label}</span></>;
+        const target = `example-${chapter.device}`;
+        return stacked
+          ? <a key={chapter.device} aria-current={selected} href={`#${target}`}>{label}</a>
+          : <button type="button" key={chapter.device} aria-current={selected} onClick={() => goToTarget(target)}>{label}</button>;
+      })}
+    </nav>
+  );
+}
+
+function StackedChapter({ chapter, index }: { chapter: Chapter; index: number }) {
   const snapshot = useMotionValue(chapter.snapshot);
   return (
-    <Reveal className="vc-story-layout vc-stacked-chapter">
-      <div className="vc-chapter-copy" data-topic={chapter.device}>
-        <ChapterCopy chapter={chapter} />
-      </div>
-      <div className="vc-story-device" data-device={chapter.device}>
-        {chapter.device === "laptop" && <Laptop progress={snapshot} />}
-        {chapter.device === "tablet" && <Tablet><AdComparison progress={snapshot} /></Tablet>}
-        {chapter.device === "phones" && <PhonePair progress={snapshot} />}
-      </div>
-    </Reveal>
+    <div className="vc-stacked-chapter" id={`example-${chapter.device}`} tabIndex={-1}>
+      <Reveal className="vc-story-layout">
+        <div className="vc-chapter-copy" data-topic={chapter.device}>
+          <ChapterSteps current={index} stacked />
+          <ChapterCopy chapter={chapter} />
+        </div>
+        <div className="vc-story-device" data-device={chapter.device}>
+          {chapter.device === "laptop" && <Laptop progress={snapshot} />}
+          {chapter.device === "tablet" && <Tablet><AdComparison progress={snapshot} /></Tablet>}
+          {chapter.device === "phones" && <PhonePair progress={snapshot} />}
+        </div>
+      </Reveal>
+    </div>
   );
 }
 
@@ -683,9 +705,11 @@ function ScrollReadingStory() {
 
   return (
     <div ref={track} className="vc-scroll-track">
+      {chapters.map(item => <ScrollTarget key={item.device} id={`example-${item.device}`} progress={item.jump} />)}
       <div className="vc-sticky-stage" data-chapter={device}>
         <div className="vc-shell vc-story-layout">
           <Reveal className="vc-story-heading">
+            <ChapterSteps current={active} />
             <div className="vc-caption-stack">
               {chapters.map((item, i) => (
                 <motion.div key={item.device} className="vc-chapter-copy" data-topic={item.device} aria-hidden={i !== active}
@@ -717,7 +741,7 @@ function ScrollReadingStory() {
 function GazeDemoButton({ openDemo, primary = false }: { openDemo: OpenDemo; primary?: boolean }) {
   return (
     <button type="button" className={primary ? "vc-primary" : "vc-secondary"} aria-haspopup="dialog"
-      onClick={event => openDemo(event.currentTarget, "gaze")}>
+      aria-describedby={primary ? "gaze-demo-note" : undefined} onClick={event => openDemo(event.currentTarget, "gaze")}>
       <Play size={15} fill={primary ? "currentColor" : "none"} aria-hidden="true" />View gaze demo
     </button>
   );
@@ -741,7 +765,7 @@ function Story({ demoOpen, openDemo }: { demoOpen: boolean; openDemo: OpenDemo }
         </div>
       </header>
       {stacked ? <div className="vc-shell vc-stacked-story">
-        {chapters.map(chapter => <StackedChapter key={chapter.device} chapter={chapter} />)}
+        {chapters.map((chapter, index) => <StackedChapter key={chapter.device} chapter={chapter} index={index} />)}
       </div> : <ScrollReadingStory />}
     </section>
   );
@@ -804,28 +828,29 @@ function EducationTablet({ product, reveal }: { product: EducationProduct; revea
 function EducationSection({ openDemo }: { openDemo: OpenDemo }) {
   const section = useRef<HTMLElement>(null);
   const pair = useRef<HTMLDivElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
   // At this width the shell fits the lesson notes and two tablets at least 20rem wide.
   const paired = useMediaMatch("(min-width: 75rem)");
   const staticLayout = useMediaMatch(stackedStoryQuery);
   const [needsMoreHeight, setNeedsMoreHeight] = useState(false);
-  const stacked = staticLayout || (!paired && needsMoreHeight);
+  const stacked = staticLayout || needsMoreHeight;
   const reduced = useReducedMotion();
   useEffect(() => {
-    if (paired || staticLayout) return;
+    if (staticLayout) return;
     const stage = section.current!.querySelector<HTMLElement>(".vc-education-stage")!;
     const heading = stage.querySelector<HTMLElement>(".vc-education-heading")!;
     const notes = stage.querySelector<HTMLElement>(".vc-education-notes")!;
     const articles = Array.from(notes.querySelectorAll("article"));
+    const tablets = pair.current!;
     const measure = () => {
       // Measure one full product at a time, even when both are stacked in normal flow.
       const { paddingTop, paddingBottom } = getComputedStyle(stage);
-      const reserved = parseFloat(paddingTop) + parseFloat(paddingBottom) + heading.offsetHeight
-        + parseFloat(getComputedStyle(notes).marginTop);
-      const available = document.documentElement.clientHeight - reserved;
-      setNeedsMoreHeight(articles.some(article => article.offsetHeight > available));
+      const available = document.documentElement.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom);
+      const intro = heading.offsetHeight + parseFloat(getComputedStyle(notes).marginTop);
+      setNeedsMoreHeight(tablets.offsetHeight > available || articles.some(article => article.offsetHeight + intro > available));
     };
     const observer = new ResizeObserver(measure);
-    for (const element of [heading, ...articles]) observer.observe(element);
+    for (const element of [heading, tablets, ...articles]) observer.observe(element);
     window.addEventListener("resize", measure);
     measure();
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
@@ -836,21 +861,76 @@ function EducationSection({ openDemo }: { openDemo: OpenDemo }) {
   const academyReveal = useTransform(progress, [0, .12, .27, 1], [0, 0, 1, 1]);
   const schoolReveal = useTransform(progress, [0, .55, .70, 1], [0, 0, 1, 1]);
   const visible = useMotionValue(1);
-  const schoolActive = useTransform(progress, value => value >= .53);
-  const [school, setSchool] = useState(() => schoolActive.get());
-  useMotionValueEvent(schoolActive, "change", setSchool);
+  const schoolStart = .53;
+  const [school, setSchool] = useState(() => sectionProgress.get() >= schoolStart);
+  function focusTab(index: number) {
+    tabs.current?.querySelectorAll("button")[index].focus({ preventScroll: true });
+  }
+  useMotionValueEvent(sectionProgress, "change", value => {
+    const next = value >= schoolStart;
+    if (next === school) return;
+    // Keep keyboard focus out of the panel that is about to become inert.
+    if (section.current?.matches(":focus-within")) focusTab(next ? 1 : 0);
+    setSchool(next);
+  });
+  function selectProduct(index: number) {
+    const product = classroomProducts[index];
+    focusTab(index);
+    // Use the same value for keyboard selection and scrolling, even within a single frame.
+    sectionProgress.set(educationStops[product.key]);
+    goToTarget(`education-${product.key}`);
+  }
   function renderTablet(product: EducationProduct) {
     const reveal = product.key === "readai" ? academyReveal : schoolReveal;
     return <EducationTablet key={product.key} product={product} reveal={reduced || (!paired && stacked) ? visible : reveal} />;
   }
-  return <section ref={section} id="education" className="vc-education" data-paired={paired} data-stacked={stacked} aria-labelledby="education-title">
+  return <section ref={section} id="education" tabIndex={-1} className="vc-education" data-paired={paired} data-stacked={stacked} aria-labelledby="education-title">
+    {!stacked && classroomProducts.map(product => (
+      <ScrollTarget key={product.key} id={`education-${product.key}`} progress={educationStops[product.key]} />
+    ))}
     <div className="vc-education-stage">
       <div className="vc-shell vc-education-layout">
-        <header className="vc-education-heading"><h2 id="education-title">Reading instruction for academies and schools</h2></header>
+        <header className="vc-education-heading">
+          <h2 id="education-title">Reading instruction for academies and schools</h2>
+          {stacked ? (
+            <nav className="vc-product-jumps" aria-label="Education products">
+              {classroomProducts.map(product => (
+                <a className="vc-text-link" key={product.key} href={`#education-${product.key}`}>
+                  {product.edition} <ArrowDown size={14} aria-hidden="true" />
+                </a>
+              ))}
+            </nav>
+          ) : (
+            <div className="vc-mode-bar vc-product-tabs" ref={tabs} role="tablist" aria-label="Education products">
+              {classroomProducts.map((product, index) => {
+                const selected = (product.key === "school") === school;
+                return <button key={product.key} type="button" role="tab" id={`tab-${product.key}`}
+                  aria-label={`${product.short} · ${product.edition}`} aria-selected={selected} aria-controls={`panel-${product.key}`}
+                  tabIndex={selected ? 0 : -1} onClick={() => selectProduct(index)}
+                  onKeyDown={event => {
+                    const last = classroomProducts.length - 1;
+                    let next: number;
+                    switch (event.key) {
+                      case "ArrowRight": next = index === last ? 0 : index + 1; break;
+                      case "ArrowLeft": next = index === 0 ? last : index - 1; break;
+                      case "Home": next = 0; break;
+                      case "End": next = last; break;
+                      default: return;
+                    }
+                    event.preventDefault();
+                    selectProduct(next);
+                  }}>
+                  {product.short}
+                </button>;
+              })}
+            </div>
+          )}
+        </header>
         <div className="vc-education-notes">
           {classroomProducts.map(product => {
             const showing = stacked || (product.key === "school") === school;
-            return <motion.article key={product.key} data-edition={product.key} className="vc-education-product"
+            return <motion.article key={product.key} id={`${stacked ? "education" : "panel"}-${product.key}`} data-edition={product.key} className="vc-education-product"
+              role={stacked ? undefined : "tabpanel"} aria-labelledby={stacked ? undefined : `tab-${product.key}`} tabIndex={stacked ? -1 : undefined}
               aria-hidden={!showing} inert={!showing} initial={false} animate={{ opacity: showing ? 1 : 0, y: showing ? 0 : 8 }}
               transition={{ duration: showing && !stacked ? .24 : 0 }}>
               <div>
@@ -923,7 +1003,7 @@ function DemoDialog({ dismiss, title, reporting, product, children }: {
       onKeyDown={event => {
         // Leave the browser's native video controls in the tab order.
         if (product || event.key !== "Tab") return;
-        const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("button:enabled, input:enabled, select:enabled"))
+        const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("button:enabled, input:enabled, select:enabled, a[href]"))
           .filter(element => !element.closest("[hidden]"));
         const first = controls[0];
         const last = controls[controls.length - 1];
@@ -962,17 +1042,22 @@ function ReadingDemoDialog({ dismiss }: { dismiss: () => void }) {
   const [layer, setLayer] = useState<"path" | "heat">("path");
   const [reportAt, setReportAt] = useState<number | null>(null);
   const reporting = reportAt !== null;
+  const explanation = reporting
+    ? "Compare the reader’s gaze with their answer to the question."
+    : layer === "heat"
+      ? "Darker orange marks show where the reader spent more time. Move the slider to explore the passage."
+      : "The orange line follows the reader’s gaze. A dashed blue line shows where they looked back.";
   const showLayer = (next: "path" | "heat") => { setReportAt(null); setLayer(next); };
   return (
     <DemoDialog title={reporting ? "Reading report" : "Gaze recording"} reporting={reporting} dismiss={dismiss}>
-      <p className="vc-dialog-copy">{reporting ? "Compare the reader’s gaze with their answer to the question." : "Replay a simulated reading session. The solid orange line follows the reader forward. A dashed blue line marks a return to an earlier word."}</p>
+      <p className="vc-dialog-copy">{explanation}</p>
       <div className="vc-mode-bar" role="group" aria-label="Recording view">
         <button aria-pressed={!reporting && layer === "path"} onClick={() => showLayer("path")}>Gaze path</button>
         <button aria-pressed={!reporting && layer === "heat"} onClick={() => showLayer("heat")}>Heatmap</button>
         <button aria-pressed={reporting} onClick={() => setReportAt(position.get())}>Reading report</button>
       </div>
       <div className="vc-expanded" hidden={reporting}><Tablet><Playback layer={layer} active={!reporting} position={position} /></Tablet></div>
-      {reportAt !== null && <ReadingReport capturedTime={reportAt} />}
+      {reportAt !== null && <ReadingReport capturedTime={reportAt} dismiss={dismiss} />}
     </DemoDialog>
   );
 }
@@ -981,6 +1066,31 @@ export default function Page() {
   const [demo, setDemo] = useState<Demo | null>(null);
   const demoOpen = demo !== null;
   const smoothWheel = useMediaMatch(smoothWheelQuery);
+
+  // The same fragment can point to a scroll position or a standalone item.
+  // Restore it after hydration and when rotation changes the focused item's layout.
+  useEffect(() => {
+    let frame = 0;
+    let width = window.innerWidth;
+    const align = () => {
+      const { hash } = window.location;
+      if (!hash.startsWith("#example-") && !hash.startsWith("#education-")) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => goToTarget(hash.slice(1)));
+    };
+    const onResize = () => {
+      // A mobile browser toolbar can resize the viewport during ordinary scrolling.
+      if (width === window.innerWidth) return;
+      width = window.innerWidth;
+      if (document.activeElement?.id === window.location.hash.slice(1)) align();
+    };
+    align();
+    window.addEventListener("resize", onResize);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
 
   useEffect(() => {
     if (!smoothWheel || demoOpen) return;
@@ -1033,6 +1143,9 @@ export default function Page() {
               <GazeDemoButton openDemo={openDemo} primary />
               <a className="vc-text-link" href="#technology">See how it works <ArrowDown size={17} aria-hidden="true" /></a>
             </div>
+            <p className="vc-demo-note" id="gaze-demo-note">
+              <CameraOff size={15} aria-hidden="true" /> Simulated demo · No camera needed
+            </p>
           </div>
         </section>
         <Story demoOpen={demoOpen} openDemo={openDemo} />

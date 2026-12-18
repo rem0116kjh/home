@@ -1,4 +1,4 @@
-import { comeupPreview, koreaAiAward, mathUp } from "./latest-news";
+import { comeupInterview, comeupPreview, koreaAiAward, mathUp } from "./latest-news";
 
 const companyArchive = "https://visual.camp/company-history/";
 export const mwcBarcelona = "https://visual.camp/visualcamp-at-mwc22-in-barcelona/";
@@ -12,6 +12,7 @@ export const companyHistory: HistoryYear[] = [
   {
     year: 2026,
     events: [
+      comeupInterview,
       comeupPreview,
       {
         date: "2026-11-25",
